@@ -44,25 +44,45 @@ function enrichSession(session: UpstreamSession) {
   }
 }
 
-function sessionsURL(context: ResolverContext, options: { name?: string; userID?: string } = {}) {
+interface SessionsURLOptions {
+  name?: string
+  userID?: string
+  activeOnly?: boolean
+}
+
+/**
+ * Field selector for the milo sessions list. `status.userUID` scopes a
+ * cross-user lookup; `status.active=true` asks the provider to drop expired
+ * and idle sessions. Returns undefined when neither applies, so the default
+ * list URL carries no query string.
+ */
+function sessionsFieldSelector({ userID, activeOnly }: SessionsURLOptions): string | undefined {
+  const selectors = [
+    ...(userID ? [`status.userUID=${userID}`] : []),
+    ...(activeOnly ? ['status.active=true'] : []),
+  ]
+  return selectors.length > 0 ? selectors.join(',') : undefined
+}
+
+export function sessionsURL(context: ResolverContext, options: SessionsURLOptions = {}): string {
   const server = getK8sServer()
   const endpointPrefix = getHeader(context, 'x-resource-endpoint-prefix')
   const base = `${server}${endpointPrefix}/apis/identity.miloapis.com/v1alpha1/sessions`
   if (options.name) return `${base}/${encodeURIComponent(options.name)}`
-  if (options.userID) {
-    const params = new URLSearchParams({
-      fieldSelector: `status.userUID=${options.userID}`,
-    })
-    return `${base}?${params.toString()}`
-  }
-  return base
+  const fieldSelector = sessionsFieldSelector(options)
+  if (!fieldSelector) return base
+  return `${base}?${new URLSearchParams({ fieldSelector }).toString()}`
 }
 
 export const sessionsResolvers = {
   Query: {
-    sessions: async (_root: unknown, args: { userID?: string }, context: ResolverContext) => {
+    sessions: async (
+      _root: unknown,
+      args: { userID?: string; activeOnly?: boolean },
+      context: ResolverContext
+    ) => {
       try {
-        const url = sessionsURL(context, { userID: args.userID })
+        const url = sessionsURL(context, { userID: args.userID, activeOnly: args.activeOnly })
         const authorization = getHeader(context, 'authorization')
 
         // Use the pre-override fetch so no client cert is presented. milo's
