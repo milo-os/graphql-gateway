@@ -655,7 +655,7 @@
           },
           "disableTextWrap": false,
           "editorMode": "builder",
-          "expr": "sum by(subgraphName) (rate(graphql_gateway_subgraph_execute_errors[$__rate_interval]))",
+          "expr": "sum by(subgraphName, authenticated) (rate(graphql_gateway_subgraph_execute_errors[$__rate_interval]))",
           "fullMetaSearch": false,
           "includeNullMetadata": true,
           "instant": false,
