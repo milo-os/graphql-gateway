@@ -16,6 +16,11 @@ public endpoint would otherwise page on it. Those errors are still
 recorded with `authenticated="false"`; a spike there is worth a look as
 a security signal, not an availability one.
 
+`authenticated` means the header was present, not that milo accepted it.
+An expired token counts, on purpose, and so does a scanner sending
+`Bearer x`. If the logs show 401/403 rather than TLS or connection
+errors, find the caller before chasing the apiserver.
+
 ## Impact
 
 Users will see errors or missing data for the affected subgraph. For
