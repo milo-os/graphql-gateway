@@ -399,8 +399,13 @@ export const additionalTypeDefs = /* GraphQL */ `
     the cross-user lookup via SubjectAccessReview against
     iam.miloapis.com/users/<userID> — callers without that permission get
     an empty list (the underlying 403 is logged).
+
+    When activeOnly is true, the request adds a status.active=true field
+    selector so milo returns only live sessions (not expired, not idle).
+    The default (false) returns every session, expired ones included, which
+    staff tooling relies on for audit.
     """
-    sessions(userID: ID): [ExtendedSession!]!
+    sessions(userID: ID, activeOnly: Boolean = false): [ExtendedSession!]!
     """
     Lists ContactGroupMemberships across all namespaces, enriched with full
     Contact data for each membership. Resolves all contacts in parallel.
