@@ -199,7 +199,7 @@ importers:
         version: 2.15.13(@smithy/signature-v4@5.7.5)(@tanstack/react-form@1.33.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/ioredis-mock@8.2.8(ioredis@5.11.1(supports-color@8.1.1)))(@types/node@24.19.4)(date-fns@4.4.0)(debug@4.4.3(supports-color@8.1.1))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(lucide-react@1.70.0(react@19.3.1))(lz-string@1.5.0)(prom-client@15.1.3)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(supports-color@8.1.1)(zod@4.6.7)
       '@graphql-hive/plugin-opentelemetry':
         specifier: ^1.5.8
-        version: 1.5.15(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)
+        version: 1.5.15(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-hive/router-query-planner':
         specifier: ^0.0.49
         version: 0.0.49
@@ -211,7 +211,7 @@ importers:
         version: 1.8.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)
       '@graphql-mesh/plugin-prometheus':
         specifier: ^2.1.34
-        version: 2.2.15(@envelop/core@5.6.1)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(prom-client@15.1.3)(supports-color@8.1.1)(ws@8.22.2)
+        version: 2.2.15(@envelop/core@5.6.1)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(prom-client@15.1.3)(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-tools/schema':
         specifier: ^10.1.5
         version: 10.1.5(graphql@16.15.0)
@@ -4418,8 +4418,8 @@ packages:
     resolution: {integrity: sha512-vpLQEs+VLCr1nU0BXS07maYoFwlDAH0gngQuuttxIwutDFEMHq2blX+8vpgxDdK3J1PwjCJiep77OitTZ4Ll1A==}
     engines: {node: 18 || 20 || >=22}
 
-  minimatch@11.0.5:
-    resolution: {integrity: sha512-snPlVppFcYWfLLFQGhDxUyBcHNtMlWmn3jtj7pEaO+DP8pqL0IvAzXhMYmn1z9ASNtgmwLBdFxSf4tMUB0OTKA==}
+  minimatch@11.0.10:
+    resolution: {integrity: sha512-L3/cjhQ5E6lft0VCp/2mO3Ic74RnutKy3rz7iGwp/6w1hKcO262g2rbfacFyw6eBig5OdI0nu5PpuA0/WQs9Tw==}
     engines: {node: 20 || >=22}
 
   minimatch@3.1.5:
@@ -5219,8 +5219,8 @@ packages:
   wrappy@1.0.2:
     resolution: {integrity: sha512-l4Sp/DRseor9wL6EvV2+TuQn63dMkPjZ/sp9XkghTEbV9KlPS1xUsZ3u7/IQO4wxtcFB4bgpQPRcR3QCvezPcQ==}
 
-  ws@8.22.2:
-    resolution: {integrity: sha512-/rEZ2ejown2N5gxVTHUu9bVVC7ttu0/Tgzf5hbTOixR3Fs7mbbXgn2DbdbcKgJOmpQMtrIUWivtYuVMnp/W/yA==}
+  ws@8.23.1:
+    resolution: {integrity: sha512-1rzWDSN0NOi3tpwgHsQExjWRoKUGtjCkJ2gZRaaRtzhYLboMytOI9pj9PU7yCgY37auqdd4OyLofZDbkeuZmPA==}
     engines: {node: '>=10.0.0'}
     peerDependencies:
       bufferutil: ^4.0.1
@@ -5879,7 +5879,7 @@ snapshots:
       - pino
       - winston
 
-  '@graphql-hive/gateway-runtime@2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)':
+  '@graphql-hive/gateway-runtime@2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)':
     dependencies:
       '@envelop/core': 5.6.1
       '@envelop/disable-introspection': 9.2.1(@envelop/core@5.6.1)(graphql@16.15.0)
@@ -5917,7 +5917,7 @@ snapshots:
       '@whatwg-node/server': 0.11.0
       '@whatwg-node/server-plugin-cookies': 1.0.7(@whatwg-node/server@0.11.0)
       graphql: 16.15.0
-      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.22.2)
+      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.23.1)
       graphql-yoga: 5.24.6(graphql@16.15.0)
       tslib: 2.9.1
     transitivePeerDependencies:
@@ -5940,11 +5940,11 @@ snapshots:
       '@escape.tech/graphql-armor-block-field-suggestions': 3.0.1
       '@escape.tech/graphql-armor-max-depth': 2.4.2
       '@escape.tech/graphql-armor-max-tokens': 2.5.1
-      '@graphql-hive/gateway-runtime': 2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)
+      '@graphql-hive/gateway-runtime': 2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-hive/importer': 2.0.0
       '@graphql-hive/logger': 1.2.0
       '@graphql-hive/plugin-aws-sigv4': 2.0.80(@types/node@24.19.4)(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
-      '@graphql-hive/plugin-opentelemetry': 1.5.15(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)
+      '@graphql-hive/plugin-opentelemetry': 1.5.15(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-hive/pubsub': 2.2.1(ioredis@5.11.1(supports-color@8.1.1))
       '@graphql-hive/render-laboratory': 0.1.22(@tanstack/react-form@1.33.5(react-dom@19.3.1(react@19.3.1))(react@19.3.1))(@types/node@24.19.4)(date-fns@4.4.0)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(lucide-react@1.70.0(react@19.3.1))(lz-string@1.5.0)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)(tslib@2.9.1)(zod@4.6.7)
       '@graphql-hive/signal': 2.1.0
@@ -5957,7 +5957,7 @@ snapshots:
       '@graphql-mesh/plugin-http-cache': 0.108.3(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
       '@graphql-mesh/plugin-jit': 0.5.3(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
       '@graphql-mesh/plugin-jwt-auth': 2.0.14(@whatwg-node/server@0.11.0)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)
-      '@graphql-mesh/plugin-prometheus': 2.2.15(@envelop/core@5.6.1)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(prom-client@15.1.3)(supports-color@8.1.1)(ws@8.22.2)
+      '@graphql-mesh/plugin-prometheus': 2.2.15(@envelop/core@5.6.1)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(prom-client@15.1.3)(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-mesh/plugin-snapshot': 0.107.3(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
       '@graphql-mesh/string-interpolation': 0.5.18(graphql@16.15.0)
       '@graphql-mesh/transport-http': 1.2.7(@types/node@24.19.4)(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
@@ -5987,10 +5987,10 @@ snapshots:
       '@whatwg-node/server': 0.11.0
       commander: 14.0.3
       graphql: 16.15.0
-      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.22.2)
+      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.23.1)
       graphql-yoga: 5.24.6(graphql@16.15.0)
       tslib: 2.9.1
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@aws-crypto/sha256-js'
       - '@aws-sdk/credential-providers'
@@ -6071,10 +6071,10 @@ snapshots:
       - pino
       - winston
 
-  '@graphql-hive/plugin-opentelemetry@1.5.15(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)':
+  '@graphql-hive/plugin-opentelemetry@1.5.15(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)':
     dependencies:
       '@graphql-hive/core': 0.22.5(graphql@16.15.0)
-      '@graphql-hive/gateway-runtime': 2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)
+      '@graphql-hive/gateway-runtime': 2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-hive/logger': 1.2.0
       '@graphql-mesh/cross-helpers': 0.4.18(graphql@16.15.0)
       '@graphql-mesh/transport-common': 1.1.3(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
@@ -6418,9 +6418,9 @@ snapshots:
       - ioredis
       - supports-color
 
-  '@graphql-mesh/plugin-prometheus@2.2.15(@envelop/core@5.6.1)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(prom-client@15.1.3)(supports-color@8.1.1)(ws@8.22.2)':
+  '@graphql-mesh/plugin-prometheus@2.2.15(@envelop/core@5.6.1)(graphql-yoga@5.24.6(graphql@16.15.0))(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(prom-client@15.1.3)(supports-color@8.1.1)(ws@8.23.1)':
     dependencies:
-      '@graphql-hive/gateway-runtime': 2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.22.2)
+      '@graphql-hive/gateway-runtime': 2.14.4(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))(supports-color@8.1.1)(ws@8.23.1)
       '@graphql-hive/logger': 1.2.0
       '@graphql-mesh/cross-helpers': 0.4.18(graphql@16.15.0)
       '@graphql-mesh/types': 0.107.3(graphql@16.15.0)(ioredis@5.11.1(supports-color@8.1.1))
@@ -6605,9 +6605,9 @@ snapshots:
       '@graphql-tools/executor-graphql-ws': 3.2.2(graphql@16.15.0)
       '@graphql-tools/utils': 12.1.0(graphql@16.15.0)
       graphql: 16.15.0
-      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.22.2)
+      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.23.1)
       tslib: 2.9.1
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@fastify/websocket'
       - '@logtape/logtape'
@@ -6748,10 +6748,10 @@ snapshots:
       '@graphql-tools/utils': 12.1.0(graphql@16.15.0)
       '@whatwg-node/disposablestack': 0.0.6
       graphql: 16.15.0
-      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.22.2)
-      isows: 1.0.7(ws@8.22.2)
+      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.23.1)
+      isows: 1.0.7(ws@8.23.1)
       tslib: 2.9.1
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@fastify/websocket'
       - bufferutil
@@ -6764,10 +6764,10 @@ snapshots:
       '@graphql-tools/utils': 12.1.0(graphql@16.15.0)
       '@whatwg-node/disposablestack': 0.0.6
       graphql: 16.15.0
-      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.22.2)
-      isows: 1.0.7(ws@8.22.2)
+      graphql-ws: 6.4.3(graphql@16.15.0)(ws@8.23.1)
+      isows: 1.0.7(ws@8.23.1)
       tslib: 2.9.1
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@fastify/websocket'
       - bufferutil
@@ -6824,9 +6824,9 @@ snapshots:
       '@graphql-tools/utils': 12.1.0(graphql@16.15.0)
       '@types/ws': 8.18.2
       graphql: 16.15.0
-      isomorphic-ws: 5.0.0(ws@8.22.2)
+      isomorphic-ws: 5.0.0(ws@8.23.1)
       tslib: 2.9.1
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - bufferutil
       - utf-8-validate
@@ -6968,10 +6968,10 @@ snapshots:
       '@whatwg-node/fetch': 0.12.1
       '@whatwg-node/promise-helpers': 2.0.1
       graphql: 16.15.0
-      isomorphic-ws: 5.0.0(ws@8.22.2)
+      isomorphic-ws: 5.0.0(ws@8.23.1)
       sync-fetch: 0.7.1
       tslib: 2.9.1
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - '@fastify/websocket'
       - '@types/node'
@@ -7188,7 +7188,7 @@ snapshots:
       '@types/stream-buffers': 3.0.8
       form-data: 4.0.6
       hpagent: 1.2.0
-      isomorphic-ws: 5.0.0(ws@8.22.2)
+      isomorphic-ws: 5.0.0(ws@8.23.1)
       js-yaml: 4.3.2
       jsonpath-plus: 10.4.0
       node-fetch: 2.7.0
@@ -7197,7 +7197,7 @@ snapshots:
       socks-proxy-agent: 8.0.5(supports-color@8.1.1)
       stream-buffers: 3.0.3
       tar-fs: 3.1.3(bare-buffer@3.7.1)
-      ws: 8.22.2
+      ws: 8.23.1
     transitivePeerDependencies:
       - bare-abort-controller
       - bare-buffer
@@ -9851,7 +9851,7 @@ snapshots:
 
   glob@14.0.7:
     dependencies:
-      minimatch: 11.0.5
+      minimatch: 11.0.10
       minipass: 7.1.3
       path-scurry: 3.0.0
 
@@ -9903,11 +9903,11 @@ snapshots:
     dependencies:
       graphql: 16.15.0
 
-  graphql-ws@6.4.3(graphql@16.15.0)(ws@8.22.2):
+  graphql-ws@6.4.3(graphql@16.15.0)(ws@8.23.1):
     dependencies:
       graphql: 16.15.0
     optionalDependencies:
-      ws: 8.22.2
+      ws: 8.23.1
 
   graphql-yoga@5.24.6(graphql@16.15.0):
     dependencies:
@@ -10030,13 +10030,13 @@ snapshots:
 
   isexe@2.0.0: {}
 
-  isomorphic-ws@5.0.0(ws@8.22.2):
+  isomorphic-ws@5.0.0(ws@8.23.1):
     dependencies:
-      ws: 8.22.2
+      ws: 8.23.1
 
-  isows@1.0.7(ws@8.22.2):
+  isows@1.0.7(ws@8.23.1):
     dependencies:
-      ws: 8.22.2
+      ws: 8.23.1
 
   jackspeak@3.4.3:
     dependencies:
@@ -10320,7 +10320,7 @@ snapshots:
     dependencies:
       brace-expansion: 5.0.12
 
-  minimatch@11.0.5:
+  minimatch@11.0.10:
     dependencies:
       '@isaacs/nonrecursive-glob-match': 1.1.0
       brace-expansion: 5.0.12
@@ -11105,7 +11105,7 @@ snapshots:
 
   wrappy@1.0.2: {}
 
-  ws@8.22.2: {}
+  ws@8.23.1: {}
 
   xorshift@1.2.0: {}
 
