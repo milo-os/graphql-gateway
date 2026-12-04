@@ -5,20 +5,32 @@
  *   tsx scripts/check-breaking-changes.ts \
  *     --before /tmp/base.graphql \
  *     --after supergraph/supergraph.graphql \
- *     --report /tmp/breaking.md
+ *     --report /tmp/breaking.md \
+ *     --labels '["breaking-change"]'
  *
  * Writes the Markdown report (empty when nothing breaks) and, under GitHub
- * Actions, `breaking=true|false` to $GITHUB_OUTPUT. It never fails the job:
- * a breaking change still needs a PR, just a labelled one.
+ * Actions, `breaking=true|false` and `clear-label=true|false` to
+ * $GITHUB_OUTPUT. `--labels` is the open snapshot PR's current labels as a
+ * JSON array (default `[]`). It never fails the job: a breaking change still
+ * needs a PR, just a labelled one.
  */
 import { appendFileSync, readFileSync, writeFileSync } from 'node:fs'
 import {
   findSdlBreakingChanges,
   formatBreakingChanges,
+  shouldClearBreakingLabel,
 } from '../src/gateway/runtime/breaking-changes'
 
 const usage =
-  'Usage: tsx scripts/check-breaking-changes.ts --before <sdl> --after <sdl> --report <md>'
+  'Usage: tsx scripts/check-breaking-changes.ts --before <sdl> --after <sdl> --report <md> [--labels <json>]'
+
+const parseLabels = (json: string): string[] => {
+  const labels: unknown = JSON.parse(json)
+  if (!Array.isArray(labels) || labels.some((label) => typeof label !== 'string')) {
+    throw new Error('--labels must be a JSON array of strings')
+  }
+  return labels as string[]
+}
 
 const parseArgs = (argv: string[]): Map<string, string> => {
   const values = new Map<string, string>()
@@ -41,9 +53,12 @@ const main = (): void => {
     readFileSync(args.get('after')!, 'utf8')
   )
   const breaking = changes.length > 0
+  const clearLabel = shouldClearBreakingLabel(parseLabels(args.get('labels') ?? '[]'), breaking)
 
   writeFileSync(args.get('report')!, breaking ? `${formatBreakingChanges(changes)}\n` : '')
-  if (process.env.GITHUB_OUTPUT) appendFileSync(process.env.GITHUB_OUTPUT, `breaking=${breaking}\n`)
+  if (process.env.GITHUB_OUTPUT) {
+    appendFileSync(process.env.GITHUB_OUTPUT, `breaking=${breaking}\nclear-label=${clearLabel}\n`)
+  }
   process.stdout.write(`${changes.length} breaking change(s)\n`)
 }
 

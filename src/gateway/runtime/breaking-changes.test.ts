@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { findSdlBreakingChanges, formatBreakingChanges } from './breaking-changes'
+import {
+  BREAKING_LABEL,
+  findSdlBreakingChanges,
+  formatBreakingChanges,
+  shouldClearBreakingLabel,
+} from './breaking-changes'
 
 const before = /* GraphQL */ `
   type Query {
@@ -67,5 +72,20 @@ describe('formatBreakingChanges', () => {
     expect(text).toContain('T1 was removed.')
     expect(text).not.toContain('T2 was removed.')
     expect(text).toContain('3 more not shown')
+  })
+})
+
+describe('shouldClearBreakingLabel', () => {
+  it('clears the label when a later compose of the open PR is additive only', () => {
+    expect(shouldClearBreakingLabel([BREAKING_LABEL, 'dependencies'], false)).toBe(true)
+  })
+
+  it('keeps the label while the PR still breaks clients', () => {
+    expect(shouldClearBreakingLabel([BREAKING_LABEL], true)).toBe(false)
+  })
+
+  it('does nothing when the label is absent', () => {
+    expect(shouldClearBreakingLabel(['dependencies'], false)).toBe(false)
+    expect(shouldClearBreakingLabel([], false)).toBe(false)
   })
 })

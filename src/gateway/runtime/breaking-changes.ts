@@ -13,6 +13,19 @@ export interface SchemaChange {
   description: string
 }
 
+/** Label the compose workflow puts on a snapshot PR that breaks clients. */
+export const BREAKING_LABEL = 'breaking-change'
+
+/**
+ * The workflow reuses one PR branch, and create-pull-request only adds
+ * labels. When a later compose of the same open PR breaks nothing, the
+ * label from an earlier run has to come off; other labels stay.
+ */
+export const shouldClearBreakingLabel = (
+  currentLabels: readonly string[],
+  breaking: boolean
+): boolean => !breaking && currentLabels.includes(BREAKING_LABEL)
+
 /** Upper bound that keeps the PR body well under GitHub's 65,536 characters. */
 export const DEFAULT_LIST_LIMIT = 100
 
