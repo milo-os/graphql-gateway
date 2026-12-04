@@ -47,9 +47,10 @@ overrides:
   # extended-validation, which generic-auth pulls in, is listed too.
   '@envelop/generic-auth>@graphql-tools/utils': ^13.0.0
   '@envelop/extended-validation>@graphql-tools/utils': ^13.0.0
-  # GHSA-mrv2-3pqr-j5jr: the laboratory UI pins dompurify 3.4.16. Drop once a
-  # laboratory release pins 3.4.17 or later.
-  '@graphql-hive/laboratory>dompurify': ^3.4.17
+  # GHSA-mrv2-3pqr-j5jr, GHSA-qm7q-q8h9-jg8q and GHSA-hrxw-jjj6-2g2j: the
+  # laboratory UI pins dompurify 3.4.16, and the last two are fixed only in
+  # 3.5.0. Drop once a laboratory release pins 3.5.0 or later.
+  '@graphql-hive/laboratory>dompurify': ^3.5.0
   # GHSA-x8rm-f576-gq67: the Mesh composition and OpenAPI packages still pin
   # ^1.x, and the only fix is 2.0.1.
   graphql-scalars: ^2.0.1
