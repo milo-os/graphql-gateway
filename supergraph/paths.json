@@ -55,6 +55,7 @@
     "apis/notes.miloapis.com/v1alpha1",
     "apis/notification.miloapis.com/v1alpha1",
     "apis/portal.miloapis.com/v1alpha1",
+    "apis/provider.metal.datumapis.com/v1alpha1",
     "apis/quota.miloapis.com/v1alpha1",
     "apis/rbac.authorization.k8s.io",
     "apis/rbac.authorization.k8s.io/v1",
