@@ -3,6 +3,7 @@ import { UpstreamTimeoutError } from '@/gateway/clients/deadline'
 
 const DURATION_METRIC = 'graphql_gateway_local_fetch_duration_seconds'
 const INFLIGHT_METRIC = 'graphql_gateway_local_fetch_inflight'
+const O11Y_GROUP = 'o11y.miloapis.com'
 
 // Local resolvers call milo through the pre-override fetch (see
 // getOriginalFetch), which the Hive Gateway fetch metrics never see. These
@@ -38,6 +39,14 @@ const inflight =
  *     -> organizationmemberships
  *   /apis/resourcemanager.miloapis.com/v1alpha1/organizations/acme
  *     -> organizations
+ *
+ * The telemetry query API (o11y.miloapis.com) serves Prometheus- and
+ * Loki-shaped paths such as `metrics/api/v1/query`, whose nested `api/v1`
+ * would otherwise be read as a core API path. Its signal is the label:
+ *
+ *   /apis/resourcemanager.miloapis.com/v1alpha1/projects/p1/control-plane
+ *   /apis/o11y.miloapis.com/v1alpha1/logs/loki/api/v1/query_range
+ *     -> logs
  */
 export function k8sResourceFromURL(url: string): string {
   let segments: string[]
@@ -49,6 +58,8 @@ export function k8sResourceFromURL(url: string): string {
 
   let rest: string[] | null = null
   for (let i = 0; i < segments.length; i++) {
+    if (segments[i] === 'apis' && segments[i + 1] === O11Y_GROUP)
+      return segments[i + 3] ?? 'unknown'
     if (segments[i] === 'apis' && i + 3 <= segments.length) rest = segments.slice(i + 3)
     else if (segments[i] === 'api' && i + 2 <= segments.length) rest = segments.slice(i + 2)
   }

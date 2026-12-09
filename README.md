@@ -20,14 +20,15 @@ This project provides a **GraphQL gateway** that sits in front of Milo APIServer
 
 ### Environment Variables
 
-| Variable              | Description                                                                                  | Default                           |
-| --------------------- | -------------------------------------------------------------------------------------------- | --------------------------------- |
-| `PORT`                | Port the gateway listens on                                                                  | `4000`                            |
-| `KUBECONFIG`          | Path to kubeconfig file for K8s authentication                                               | Required                          |
-| `SUPERGRAPH_PATH`     | Path to the committed supergraph SDL                                                         | `./supergraph/supergraph.graphql` |
-| `LOGGING`             | Log level (`debug`, `info`, `warn`, `error`)                                                 | `info`                            |
-| `UPSTREAM_TIMEOUT_MS` | Deadline (ms) per Milo call: headers on the user-token path, whole response on the mTLS path | `10000` (10s)                     |
-| `NODE_EXTRA_CA_CERTS` | Path to CA certificate for trusting K8s API server                                           | Required for mTLS                 |
+| Variable               | Description                                                                                  | Default                           |
+| ---------------------- | -------------------------------------------------------------------------------------------- | --------------------------------- |
+| `PORT`                 | Port the gateway listens on                                                                  | `4000`                            |
+| `KUBECONFIG`           | Path to kubeconfig file for K8s authentication                                               | Required                          |
+| `SUPERGRAPH_PATH`      | Path to the committed supergraph SDL                                                         | `./supergraph/supergraph.graphql` |
+| `LOGGING`              | Log level (`debug`, `info`, `warn`, `error`)                                                 | `info`                            |
+| `UPSTREAM_TIMEOUT_MS`  | Deadline (ms) per Milo call: headers on the user-token path, whole response on the mTLS path | `10000` (10s)                     |
+| `TELEMETRY_TIMEOUT_MS` | Deadline (ms) for response headers on metric and log queries to the telemetry query API      | `35000` (35s)                     |
+| `NODE_EXTRA_CA_CERTS`  | Path to CA certificate for trusting K8s API server                                           | Required for mTLS                 |
 
 ### Project Scripts
 

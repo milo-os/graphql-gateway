@@ -4,6 +4,7 @@ import { usersResolvers } from './users'
 import { contactsResolvers } from './contacts'
 import { organizationsResolvers } from './organizations'
 import { quotaResolvers } from './quota'
+import { telemetryResolvers } from './telemetry'
 
 export const additionalResolvers = {
   Query: {
@@ -13,6 +14,7 @@ export const additionalResolvers = {
     ...contactsResolvers.Query,
     ...organizationsResolvers.Query,
     ...quotaResolvers.Query,
+    ...telemetryResolvers.Query,
   },
   Mutation: {
     ...sessionsResolvers.Mutation,

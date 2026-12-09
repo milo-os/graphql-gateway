@@ -21,6 +21,8 @@ let savedOriginalFetch: typeof fetch | null = null
 // for callers that need milo to authenticate the *end user* via bearer token
 // (the local resolvers).
 let userFetch: typeof fetch | null = null
+// The same, with the longer deadline metric and log queries need.
+let telemetryFetch: typeof fetch | null = null
 
 /**
  * Initialize K8s authentication by loading mTLS credentials from kubeconfig.
@@ -46,6 +48,9 @@ export function initAuth(): void {
   const deadline = { timeoutMs: env.upstreamTimeoutMs }
   mtlsFetch = withCorrelation(withDeadline(createMTLSFetch(mtlsConfig), deadline))
   userFetch = instrumentFetch(withCorrelation(withDeadline(createUserFetch(), deadline)))
+  telemetryFetch = instrumentFetch(
+    withCorrelation(withDeadline(createUserFetch(), { timeoutMs: env.telemetryTimeoutMs }))
+  )
 
   // Override global fetch to use mTLS for requests to the K8s API server
   savedOriginalFetch = globalThis.fetch
@@ -64,6 +69,7 @@ export function initAuth(): void {
   log.info('K8s mTLS auth initialized', {
     server: k8sServer,
     upstreamTimeoutMs: env.upstreamTimeoutMs,
+    telemetryTimeoutMs: env.telemetryTimeoutMs,
   })
 }
 
@@ -110,6 +116,21 @@ export function getOriginalFetch(): typeof fetch {
     throw new Error('K8s auth not initialized. Call initAuth() first.')
   }
   return userFetch
+}
+
+/**
+ * Get the user-token fetch for the telemetry query API. It behaves like
+ * getOriginalFetch (no client cert, the caller's bearer token decides) but
+ * waits env.telemetryTimeoutMs for response headers, because metric and log
+ * queries legitimately run longer than resource reads.
+ *
+ * @throws Error if auth not initialized
+ */
+export function getTelemetryFetch(): typeof fetch {
+  if (!telemetryFetch) {
+    throw new Error('K8s auth not initialized. Call initAuth() first.')
+  }
+  return telemetryFetch
 }
 
 /**

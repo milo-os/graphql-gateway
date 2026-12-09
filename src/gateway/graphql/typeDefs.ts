@@ -372,6 +372,67 @@ export const additionalTypeDefs = /* GraphQL */ `
     items: [QuotaGrant!]!
   }
 
+  # --- Telemetry (metrics and logs) ---
+
+  "A label name and value on a metric series or log stream."
+  type TelemetryLabel {
+    name: String!
+    value: String!
+  }
+
+  type MetricSample {
+    "Unix seconds, as Prometheus reports it (may carry a fraction)."
+    timestamp: Float!
+    "The sample value as Prometheus encodes it, e.g. '1.5', 'NaN' or '+Inf'."
+    value: String!
+  }
+
+  type MetricSeries {
+    "The series' label set, including __name__ when present, sorted by name."
+    labels: [TelemetryLabel!]!
+    "One sample for an instant query, one per step for a range query."
+    samples: [MetricSample!]!
+  }
+
+  enum MetricResultType {
+    VECTOR
+    MATRIX
+    SCALAR
+    STRING
+  }
+
+  type MetricQueryResult {
+    "Prometheus resultType. A SCALAR or STRING result is one series with no labels."
+    resultType: MetricResultType!
+    series: [MetricSeries!]!
+    "Warnings the backend attached to a successful evaluation."
+    warnings: [String!]!
+  }
+
+  enum LogDirection {
+    "Most recent first."
+    BACKWARD
+    "Oldest first."
+    FORWARD
+  }
+
+  type LogEntry {
+    "RFC 3339 timestamp, millisecond precision."
+    timestamp: String!
+    "Nanoseconds since the Unix epoch, as a string so no precision is lost."
+    timestampNs: String!
+    line: String!
+    "Labels of the stream the line belongs to, sorted by name."
+    labels: [TelemetryLabel!]!
+  }
+
+  type LogQueryResult {
+    "Lines from every matching stream, merged and ordered by direction."
+    entries: [LogEntry!]!
+    "True when entries reached limit, so more lines may match the range."
+    limitReached: Boolean!
+  }
+
   extend type Query {
     parseUserAgent(userAgent: String!): ParsedUserAgent!
     geolocateIP(ip: String!): GeoLocation
@@ -467,6 +528,68 @@ export const additionalTypeDefs = /* GraphQL */ `
     orgQuotaGrants(orgName: String!): QuotaGrantList!
     "Enriched resource grants for a project with flattened, display-enriched allowances."
     projectQuotaGrants(projectName: String!): QuotaGrantList!
+    """
+    Instant PromQL query against the project's metrics, evaluated at \`time\`
+    (RFC 3339 or Unix seconds; defaults to now) by the telemetry query API.
+
+    Runs with the caller's bearer token. The query API confines it to the
+    project and requires the metrics/query permission. Errors carry
+    extensions.code: BAD_USER_INPUT, BAD_QUERY (the query was rejected; the
+    message says why), UNAUTHENTICATED, FORBIDDEN, RESPONSE_TOO_LARGE,
+    UPSTREAM_TIMEOUT, UPSTREAM_UNAVAILABLE or UPSTREAM_ERROR.
+    """
+    metricsQuery(projectName: String!, query: String!, time: String): MetricQueryResult!
+    """
+    Range PromQL query over [start, end] at \`step\` resolution. start and end
+    are RFC 3339 or Unix seconds; step is a duration such as 30s or 5m, or
+    seconds. A range of more than 11,000 points per series is refused with
+    BAD_USER_INPUT before it is sent. Same authorization and error codes as
+    metricsQuery.
+    """
+    metricsQueryRange(
+      projectName: String!
+      query: String!
+      start: String!
+      end: String!
+      step: String!
+    ): MetricQueryResult!
+    """
+    Distinct values of one metric label in the project, optionally narrowed by
+    series selectors in \`match\` and a time range.
+    """
+    metricsLabelValues(
+      projectName: String!
+      label: String!
+      match: [String!]
+      start: String
+      end: String
+    ): [String!]!
+    """
+    Log lines matching a LogQL selector and line filters, e.g.
+    {authority="app.example.com", response_code="502"}. start and end are
+    RFC 3339, Unix seconds, or relative (1h); they default to the last hour.
+    limit is 1 to 5000 (default 100). Requires the logs/query permission;
+    same error codes as metricsQuery.
+    """
+    logsQueryRange(
+      projectName: String!
+      query: String!
+      start: String
+      end: String
+      limit: Int = 100
+      direction: LogDirection = BACKWARD
+    ): LogQueryResult!
+    """
+    Distinct values of one log label in the project, optionally narrowed by a
+    LogQL stream selector in \`query\` and a time range.
+    """
+    logsLabelValues(
+      projectName: String!
+      label: String!
+      query: String
+      start: String
+      end: String
+    ): [String!]!
   }
 
   extend type Mutation {
