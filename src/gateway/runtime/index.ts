@@ -5,6 +5,7 @@ import { env } from '@/gateway/config'
 import { usePrometheusMetrics } from '@/gateway/metrics/metrics'
 import { useGatewayLocalSchema } from '@/gateway/graphql'
 import { getSupergraph } from './supergraph'
+import { useForwardUserAgent } from './user-agent'
 
 export { initializeGateway, isSupergraphReady } from './supergraph'
 
@@ -25,5 +26,7 @@ export const gateway = createGatewayRuntime({
     // Required because @graphql-hive/router-runtime ignores additionalTypeDefs
     // / additionalResolvers — see ./plugin.ts.
     useGatewayLocalSchema(),
+    // Sends the caller's User-Agent, plus the gateway's, on federated calls to Milo.
+    useForwardUserAgent(),
   ],
 })

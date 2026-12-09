@@ -1,5 +1,6 @@
 import { context, propagation, type TextMapSetter } from '@opentelemetry/api'
 import { REQUEST_ID_HEADER, getRequestContext } from '@/shared/request-context'
+import { outboundUserAgent } from './user-agent'
 
 /**
  * Milo's apiserver stamps this header on the audit event for the call. The
@@ -14,13 +15,17 @@ const setOnHeaders: TextMapSetter<Headers> = {
 }
 
 /**
- * Wraps a fetch so every outbound call carries the request id, the audit id
- * and the active trace. Hive Gateway already sets x-request-id on federated
- * subgraph calls (to the same value, since the server writes it back onto the
- * inbound request); this covers the gateway-local resolvers too and adds the
- * audit id. The two correlation headers always come from the request context
- * so a resolver cannot forward a client-chosen value by accident. Other
- * caller headers are left alone.
+ * Wraps a fetch so every outbound call carries the request id, the audit id,
+ * the active trace and the caller's User-Agent. Hive Gateway already sets
+ * x-request-id on federated subgraph calls (to the same value, since the
+ * server writes it back onto the inbound request); this covers the
+ * gateway-local resolvers too and adds the audit id. The two correlation
+ * headers always come from the request context so a resolver cannot forward a
+ * client-chosen value by accident. The User-Agent is the caller's followed by
+ * the gateway's own token (see outboundUserAgent), or only the gateway's
+ * outside a request; without it Milo would record the fetch library's
+ * default. Federated calls use Hive's own fetch, which useForwardUserAgent
+ * covers. Other caller headers are left alone.
  */
 export function withCorrelation(fetchFn: typeof fetch): typeof fetch {
   return ((input: RequestInfo | URL, init?: RequestInit) => {
@@ -33,6 +38,7 @@ export function withCorrelation(fetchFn: typeof fetch): typeof fetch {
       headers.set(REQUEST_ID_HEADER, ctx.requestId)
       headers.set(AUDIT_ID_HEADER, ctx.auditId)
     }
+    headers.set('user-agent', outboundUserAgent(ctx?.userAgent))
 
     if (!headers.has('traceparent')) {
       propagation.inject(context.active(), headers, setOnHeaders)

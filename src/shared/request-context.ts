@@ -12,6 +12,11 @@ export interface RequestContext {
    * audit events. The gateway log line carries both, which is the link.
    */
   auditId: string
+  /**
+   * The caller's User-Agent, as received. Untrusted text: it is cleaned and
+   * capped before it is sent anywhere (see outboundUserAgent).
+   */
+  userAgent?: string
 }
 
 const storage = new AsyncLocalStorage<RequestContext>()
@@ -46,7 +51,19 @@ export function requestIdFromHeaders(headers: HeaderBag): string {
   return REQUEST_ID_PATTERN.test(value) ? value : randomUUID()
 }
 
-/** The context for one inbound request: its (validated) request id and a fresh audit id. */
+const USER_AGENT_HEADER = 'user-agent'
+
+/**
+ * The context for one inbound request: its (validated) request id, a fresh
+ * audit id and the caller's User-Agent.
+ */
 export function createRequestContext(headers: HeaderBag): RequestContext {
-  return { requestId: requestIdFromHeaders(headers), auditId: randomUUID() }
+  const raw =
+    headers instanceof Headers ? headers.get(USER_AGENT_HEADER) : headers[USER_AGENT_HEADER]
+  const userAgent = (Array.isArray(raw) ? raw[0] : raw) ?? undefined
+  return {
+    requestId: requestIdFromHeaders(headers),
+    auditId: randomUUID(),
+    ...(userAgent ? { userAgent } : {}),
+  }
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { getRequestContext, requestIdFromHeaders, runWithRequestContext } from './request-context'
+import {
+  createRequestContext,
+  getRequestContext,
+  requestIdFromHeaders,
+  runWithRequestContext,
+} from './request-context'
 
 describe('runWithRequestContext', () => {
   it('makes the context visible to async continuations started inside it', async () => {
@@ -46,5 +51,21 @@ describe('requestIdFromHeaders', () => {
     const generated = requestIdFromHeaders({ 'x-request-id': '' })
     expect(generated).toMatch(/^[0-9a-f-]{36}$/)
     expect(requestIdFromHeaders({})).not.toBe(generated)
+  })
+})
+
+describe('createRequestContext', () => {
+  it('keeps the caller User-Agent from Node headers or a Headers instance', () => {
+    expect(createRequestContext({ 'user-agent': 'cloud-portal/1.0' }).userAgent).toBe(
+      'cloud-portal/1.0'
+    )
+    expect(createRequestContext(new Headers({ 'user-agent': 'datum-desktop/2' })).userAgent).toBe(
+      'datum-desktop/2'
+    )
+  })
+
+  it('leaves userAgent unset when the caller sent none', () => {
+    expect(createRequestContext({})).not.toHaveProperty('userAgent')
+    expect(createRequestContext({ 'user-agent': '' })).not.toHaveProperty('userAgent')
   })
 })
