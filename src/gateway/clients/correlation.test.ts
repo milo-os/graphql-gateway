@@ -3,6 +3,7 @@ import { context, propagation, trace } from '@opentelemetry/api'
 import { W3CTraceContextPropagator } from '@opentelemetry/core'
 import { AsyncLocalStorageContextManager } from '@opentelemetry/context-async-hooks'
 import { runWithRequestContext } from '@/shared/request-context'
+import { env } from '@/gateway/config'
 import { withCorrelation } from './correlation'
 
 const URL_ORGS = 'https://k8s.test/apis/resourcemanager.miloapis.com/v1alpha1/organizations'
@@ -74,6 +75,33 @@ describe('withCorrelation', () => {
 
     expect(headersOfCall().has('x-request-id')).toBe(false)
     expect(headersOfCall().has('audit-id')).toBe(false)
+  })
+
+  it("sends the caller's User-Agent followed by the gateway's", async () => {
+    const { inner, headersOfCall } = capture()
+    const fetchFn = withCorrelation(inner as unknown as typeof fetch)
+
+    await runWithRequestContext(
+      { requestId: 'req-42', auditId: 'audit-7', userAgent: 'datum-desktop/1.2.0' },
+      () => fetchFn(URL_ORGS, { headers: { 'user-agent': 'undici' } })
+    )
+
+    expect(headersOfCall().get('user-agent')).toBe(
+      `datum-desktop/1.2.0 graphql-gateway/${env.version}`
+    )
+  })
+
+  it("sends only the gateway's User-Agent without a caller value or outside a request", async () => {
+    const { inner, headersOfCall } = capture()
+    const fetchFn = withCorrelation(inner as unknown as typeof fetch)
+
+    await runWithRequestContext({ requestId: 'req-42', auditId: 'audit-7' }, () =>
+      fetchFn(URL_ORGS)
+    )
+    await fetchFn(URL_ORGS)
+
+    expect(headersOfCall(0).get('user-agent')).toBe(`graphql-gateway/${env.version}`)
+    expect(headersOfCall(1).get('user-agent')).toBe(`graphql-gateway/${env.version}`)
   })
 
   it('injects traceparent from the active span', async () => {
