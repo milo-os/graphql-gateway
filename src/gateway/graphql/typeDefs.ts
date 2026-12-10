@@ -467,9 +467,14 @@ export const additionalTypeDefs = /* GraphQL */ `
     staff tooling relies on for audit.
 
     When recentOnly is true, the request adds a status.recent=true field
-    selector so milo returns only sessions inside its recent window. It
-    combines with userID and activeOnly. The default (false) applies no
-    recency filter.
+    selector so only sessions inside the identity provider's recent window
+    are returned (14 days by default, measured from the session's creation
+    date). It combines with userID and activeOnly. The default (false)
+    applies no recency filter. Unlike the other modes, a failed upstream
+    list with recentOnly is not hidden as an empty list: the query fails
+    with SESSIONS_LIST_FAILED, carrying the upstream HTTP status in the
+    error extensions when there is one (an older milo answers 400 for the
+    unknown selector).
     """
     sessions(
       userID: ID
