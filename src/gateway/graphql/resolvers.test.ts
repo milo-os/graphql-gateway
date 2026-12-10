@@ -48,6 +48,7 @@ import { additionalTypeDefs } from './typeDefs'
 type Resolvers = typeof additionalResolvers
 type SessionsResolver = NonNullable<Resolvers['Query']>['sessions']
 type DeleteResolver = NonNullable<Resolvers['Mutation']>['deleteSession']
+type DeleteOthersResolver = NonNullable<Resolvers['Mutation']>['deleteOtherSessions']
 type ServiceConsumersResolver = NonNullable<Resolvers['Query']>['serviceConsumers']
 
 const ctx = (overrides: Record<string, string> = {}) => ({
@@ -166,6 +167,12 @@ const callSessions = (args: { userID?: string } = {}, context: ReturnType<typeof
 
 const callDeleteSession = (args: { id: string }, context: ReturnType<typeof ctx> = ctx()) =>
   (additionalResolvers.Mutation!.deleteSession as DeleteResolver)(null, args, context)
+
+const callDeleteOtherSessions = (
+  args: { keepSessionID: string },
+  context: ReturnType<typeof ctx> = ctx()
+) =>
+  (additionalResolvers.Mutation!.deleteOtherSessions as DeleteOthersResolver)(null, args, context)
 
 const callServiceConsumers = (
   args: { producerProject: string; serviceNames?: string[] | null },
@@ -405,6 +412,124 @@ describe('Mutation.deleteSession', () => {
         status: 500,
       }),
     })
+  })
+})
+
+describe('Mutation.deleteOtherSessions', () => {
+  const SESSIONS = 'https://k8s.test/apis/identity.miloapis.com/v1alpha1/sessions'
+  const DAY_MS = 24 * 60 * 60 * 1000
+  const session = (name: string, createdAt?: string) => ({
+    metadata: { name },
+    status: createdAt === undefined ? {} : { createdAt },
+  })
+  const daysAgo = (days: number) => new Date(Date.now() - days * DAY_MS).toISOString()
+  const listBody = (items: unknown[]) => jsonResponse({ items })
+
+  let fetchSpy: ReturnType<typeof vi.fn>
+
+  // Serves the list for GET and a per-id status for DELETE.
+  const stubUpstream = (list: Response, deleteStatus: Record<string, number> = {}) => {
+    fetchSpy.mockImplementation((url: string, init?: RequestInit) => {
+      if (init?.method === 'DELETE') {
+        const id = decodeURIComponent(url.split('/').pop() ?? '')
+        return Promise.resolve(new Response(null, { status: deleteStatus[id] ?? 200 }))
+      }
+      return Promise.resolve(list)
+    })
+  }
+  const deletedIds = () =>
+    fetchSpy.mock.calls
+      .filter(([, init]) => (init as RequestInit | undefined)?.method === 'DELETE')
+      .map(([url]) => decodeURIComponent((url as string).split('/').pop() ?? ''))
+      .sort()
+
+  const standardList = () =>
+    listBody([
+      session('keep', daysAgo(1)),
+      session('a', daysAgo(2)),
+      session('b', daysAgo(3)),
+      session('old', daysAgo(91)),
+    ])
+
+  beforeEach(() => {
+    fetchSpy = vi.fn()
+    vi.stubGlobal('fetch', fetchSpy)
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.clearAllMocks()
+  })
+
+  it('deletes every other session except the kept one and the over-90-day one', async () => {
+    stubUpstream(standardList())
+    expect(await callDeleteOtherSessions({ keepSessionID: 'keep' })).toBe(2)
+    expect(deletedIds()).toEqual(['a', 'b'])
+  })
+
+  it("lists the caller's own sessions with no field selector", async () => {
+    stubUpstream(standardList())
+    await callDeleteOtherSessions({ keepSessionID: 'keep' })
+    const [url, init] = fetchSpy.mock.calls[0]
+    expect(url).toBe(SESSIONS)
+    expect((init as RequestInit).headers).toMatchObject({ Authorization: 'Bearer test' })
+  })
+
+  it('throws BAD_USER_INPUT and deletes nothing when keepSessionID is not in the list', async () => {
+    stubUpstream(standardList())
+    await expect(callDeleteOtherSessions({ keepSessionID: 'missing' })).rejects.toMatchObject({
+      extensions: expect.objectContaining({ code: 'BAD_USER_INPUT' }),
+    })
+    expect(deletedIds()).toEqual([])
+  })
+
+  it('throws SESSION_LIST_FAILED and deletes nothing when the list fetch fails', async () => {
+    stubUpstream(new Response('boom', { status: 500 }))
+    const promise = callDeleteOtherSessions({ keepSessionID: 'keep' })
+    await expect(promise).rejects.toBeInstanceOf(GraphQLError)
+    await expect(promise).rejects.toMatchObject({
+      extensions: expect.objectContaining({ code: 'SESSION_LIST_FAILED' }),
+    })
+    expect(deletedIds()).toEqual([])
+  })
+
+  it('counts a 404 on delete as deleted', async () => {
+    stubUpstream(standardList(), { a: 404 })
+    expect(await callDeleteOtherSessions({ keepSessionID: 'keep' })).toBe(2)
+  })
+
+  it('attempts every delete and reports SESSION_DELETE_FAILED with counts when one fails', async () => {
+    stubUpstream(standardList(), { a: 500 })
+    const promise = callDeleteOtherSessions({ keepSessionID: 'keep' })
+    await expect(promise).rejects.toMatchObject({
+      extensions: expect.objectContaining({
+        code: 'SESSION_DELETE_FAILED',
+        deleted: 1,
+        failed: 1,
+      }),
+    })
+    expect(deletedIds()).toEqual(['a', 'b'])
+  })
+
+  it('deletes a session with no usable creation date', async () => {
+    stubUpstream(
+      listBody([session('keep', daysAgo(1)), session('nodate'), session('garbage', 'not-a-date')])
+    )
+    expect(await callDeleteOtherSessions({ keepSessionID: 'keep' })).toBe(2)
+    expect(deletedIds()).toEqual(['garbage', 'nodate'])
+  })
+
+  it('returns 0 and sends no DELETE when only the kept session exists', async () => {
+    stubUpstream(listBody([session('keep', daysAgo(1))]))
+    expect(await callDeleteOtherSessions({ keepSessionID: 'keep' })).toBe(0)
+    expect(deletedIds()).toEqual([])
+  })
+
+  it('never deletes the kept session even with many other sessions', async () => {
+    const others = Array.from({ length: 12 }, (_, i) => session(`s${i}`, daysAgo(1)))
+    stubUpstream(listBody([session('keep', daysAgo(1)), ...others]))
+    expect(await callDeleteOtherSessions({ keepSessionID: 'keep' })).toBe(12)
+    expect(deletedIds()).not.toContain('keep')
   })
 })
 
@@ -2377,7 +2502,9 @@ describe('Query.contactGroupMembershipsWithContacts', () => {
           })
         )
       }
-      return Promise.resolve(jsonResponse({ metadata: { name: 'c1', namespace: 'organization-acme' }, spec: {} }))
+      return Promise.resolve(
+        jsonResponse({ metadata: { name: 'c1', namespace: 'organization-acme' }, spec: {} })
+      )
     })
     const result = (await call()) as { items: Array<{ name: string; namespace: string }> }
     expect(result.items[0]).toMatchObject({ name: 'm1', namespace: 'default' })
@@ -2425,7 +2552,9 @@ describe('Query.contactMembershipsWithGroups', () => {
           })
         )
       }
-      return Promise.resolve(jsonResponse({ metadata: { name: 'g1', namespace: 'milo-system' }, spec: {} }))
+      return Promise.resolve(
+        jsonResponse({ metadata: { name: 'g1', namespace: 'milo-system' }, spec: {} })
+      )
     })
     const result = (await (
       additionalResolvers.Query!.contactMembershipsWithGroups as (

@@ -471,7 +471,11 @@ export const additionalTypeDefs = /* GraphQL */ `
     combines with userID and activeOnly. The default (false) applies no
     recency filter.
     """
-    sessions(userID: ID, activeOnly: Boolean = false, recentOnly: Boolean = false): [ExtendedSession!]!
+    sessions(
+      userID: ID
+      activeOnly: Boolean = false
+      recentOnly: Boolean = false
+    ): [ExtendedSession!]!
     """
     Lists ContactGroupMemberships across all namespaces, enriched with full
     Contact data for each membership. Resolves all contacts in parallel.
@@ -599,6 +603,15 @@ export const additionalTypeDefs = /* GraphQL */ `
 
   extend type Mutation {
     deleteSession(id: String!): Boolean!
+    """
+    Deletes every session of the caller except keepSessionID and returns how
+    many were deleted. keepSessionID must be one of the caller's own sessions;
+    otherwise nothing is deleted and the call fails with BAD_USER_INPUT.
+    Sessions created more than 90 days ago are left alone. If some deletes
+    fail the rest still run, then the call fails with SESSION_DELETE_FAILED
+    and the deleted and failed counts in the error extensions.
+    """
+    deleteOtherSessions(keepSessionID: String!): Int!
     "Updates a user's profile fields (givenName, familyName, email)."
     updateUser(id: String!, input: UpdateUserInput!): User!
     "Updates a user's preferences stored as annotations."
