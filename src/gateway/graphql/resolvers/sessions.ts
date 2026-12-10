@@ -172,6 +172,9 @@ async function deleteOtherSessions(
     sessions = await fetchUpstreamSessions(context, {})
   } catch (error) {
     rethrowGraphQLError(error)
+    log.error('Sessions list for deleteOtherSessions failed', {
+      error: error instanceof Error ? error.message : String(error),
+    })
     sessions = null
   }
   if (!sessions) {
@@ -198,10 +201,19 @@ async function deleteOtherSessions(
   let failed = 0
   for (const batch of chunk(targets, OTHER_SESSIONS_CONCURRENCY)) {
     const results = await Promise.allSettled(batch.map((id) => deleteUpstreamSession(context, id)))
-    for (const result of results) {
-      if (result.status === 'fulfilled' && isDeleted(result.value)) deleted += 1
-      else failed += 1
-    }
+    results.forEach((result, i) => {
+      if (result.status === 'fulfilled' && isDeleted(result.value)) {
+        deleted += 1
+        return
+      }
+      failed += 1
+      if (result.status === 'rejected') {
+        log.warn('milo deleteOtherSessions delete rejected', {
+          id: batch[i],
+          error: result.reason instanceof Error ? result.reason.message : String(result.reason),
+        })
+      }
+    })
   }
 
   if (failed > 0) {

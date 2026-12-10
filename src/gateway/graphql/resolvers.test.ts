@@ -41,6 +41,7 @@ vi.mock('@/shared/utils', () => ({
 }))
 
 import { UpstreamTimeoutError } from '@/gateway/clients/deadline'
+import { log } from '@/shared/utils'
 import { additionalResolvers } from './resolvers'
 import { REQUEST_LOADER_CONCURRENCY, getRequestLoaders } from './resolvers/loaders'
 import { additionalTypeDefs } from './typeDefs'
@@ -509,6 +510,48 @@ describe('Mutation.deleteOtherSessions', () => {
       }),
     })
     expect(deletedIds()).toEqual(['a', 'b'])
+  })
+
+  it('has at most 5 deletes in flight at once', async () => {
+    const others = Array.from({ length: 12 }, (_, i) => session(`s${i}`, daysAgo(1)))
+    let inFlight = 0
+    let peak = 0
+    fetchSpy.mockImplementation(async (_url: string, init?: RequestInit) => {
+      if (init?.method !== 'DELETE') return listBody([session('keep', daysAgo(1)), ...others])
+      inFlight += 1
+      peak = Math.max(peak, inFlight)
+      await new Promise((resolve) => setTimeout(resolve, 5))
+      inFlight -= 1
+      return new Response(null, { status: 200 })
+    })
+    expect(await callDeleteOtherSessions({ keepSessionID: 'keep' })).toBe(12)
+    expect(peak).toBe(5)
+  })
+
+  it('logs and counts a rejected delete as failed', async () => {
+    fetchSpy.mockImplementation((_url: string, init?: RequestInit) =>
+      init?.method === 'DELETE'
+        ? Promise.reject(new Error('socket hang up'))
+        : Promise.resolve(listBody([session('keep', daysAgo(1)), session('a', daysAgo(1))]))
+    )
+    await expect(callDeleteOtherSessions({ keepSessionID: 'keep' })).rejects.toMatchObject({
+      extensions: expect.objectContaining({ code: 'SESSION_DELETE_FAILED', deleted: 0, failed: 1 }),
+    })
+    expect(log.warn).toHaveBeenCalledWith(
+      'milo deleteOtherSessions delete rejected',
+      expect.objectContaining({ id: 'a', error: 'socket hang up' })
+    )
+  })
+
+  it('logs the cause when the list fetch throws', async () => {
+    fetchSpy.mockRejectedValue(new Error('ECONNRESET'))
+    await expect(callDeleteOtherSessions({ keepSessionID: 'keep' })).rejects.toMatchObject({
+      extensions: expect.objectContaining({ code: 'SESSION_LIST_FAILED' }),
+    })
+    expect(log.error).toHaveBeenCalledWith(
+      'Sessions list for deleteOtherSessions failed',
+      expect.objectContaining({ error: 'ECONNRESET' })
+    )
   })
 
   it('deletes a session with no usable creation date', async () => {
@@ -2502,9 +2545,7 @@ describe('Query.contactGroupMembershipsWithContacts', () => {
           })
         )
       }
-      return Promise.resolve(
-        jsonResponse({ metadata: { name: 'c1', namespace: 'organization-acme' }, spec: {} })
-      )
+      return Promise.resolve(jsonResponse({ metadata: { name: 'c1', namespace: 'organization-acme' }, spec: {} }))
     })
     const result = (await call()) as { items: Array<{ name: string; namespace: string }> }
     expect(result.items[0]).toMatchObject({ name: 'm1', namespace: 'default' })
@@ -2552,9 +2593,7 @@ describe('Query.contactMembershipsWithGroups', () => {
           })
         )
       }
-      return Promise.resolve(
-        jsonResponse({ metadata: { name: 'g1', namespace: 'milo-system' }, spec: {} })
-      )
+      return Promise.resolve(jsonResponse({ metadata: { name: 'g1', namespace: 'milo-system' }, spec: {} }))
     })
     const result = (await (
       additionalResolvers.Query!.contactMembershipsWithGroups as (
