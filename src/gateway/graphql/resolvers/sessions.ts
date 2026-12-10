@@ -48,18 +48,21 @@ interface SessionsURLOptions {
   name?: string
   userID?: string
   activeOnly?: boolean
+  recentOnly?: boolean
 }
 
 /**
  * Field selector for the milo sessions list. `status.userUID` scopes a
  * cross-user lookup; `status.active=true` asks the provider to drop expired
- * and idle sessions. Returns undefined when neither applies, so the default
+ * and idle sessions; `status.recent=true` keeps only sessions inside milo's
+ * recent window. Returns undefined when none applies, so the default
  * list URL carries no query string.
  */
-function sessionsFieldSelector({ userID, activeOnly }: SessionsURLOptions): string | undefined {
+function sessionsFieldSelector({ userID, activeOnly, recentOnly }: SessionsURLOptions): string | undefined {
   const selectors = [
     ...(userID ? [`status.userUID=${userID}`] : []),
     ...(activeOnly ? ['status.active=true'] : []),
+    ...(recentOnly ? ['status.recent=true'] : []),
   ]
   return selectors.length > 0 ? selectors.join(',') : undefined
 }
@@ -78,11 +81,15 @@ export const sessionsResolvers = {
   Query: {
     sessions: async (
       _root: unknown,
-      args: { userID?: string; activeOnly?: boolean },
+      args: { userID?: string; activeOnly?: boolean; recentOnly?: boolean },
       context: ResolverContext
     ) => {
       try {
-        const url = sessionsURL(context, { userID: args.userID, activeOnly: args.activeOnly })
+        const url = sessionsURL(context, {
+          userID: args.userID,
+          activeOnly: args.activeOnly,
+          recentOnly: args.recentOnly,
+        })
         const authorization = getHeader(context, 'authorization')
 
         // Use the pre-override fetch so no client cert is presented. milo's
