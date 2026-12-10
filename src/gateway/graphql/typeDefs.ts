@@ -465,8 +465,13 @@ export const additionalTypeDefs = /* GraphQL */ `
     selector so milo returns only live sessions (not expired, not idle).
     The default (false) returns every session, expired ones included, which
     staff tooling relies on for audit.
+
+    When recentOnly is true, the request adds a status.recent=true field
+    selector so milo returns only sessions inside its recent window. It
+    combines with userID and activeOnly. The default (false) applies no
+    recency filter.
     """
-    sessions(userID: ID, activeOnly: Boolean = false): [ExtendedSession!]!
+    sessions(userID: ID, activeOnly: Boolean = false, recentOnly: Boolean = false): [ExtendedSession!]!
     """
     Lists ContactGroupMemberships across all namespaces, enriched with full
     Contact data for each membership. Resolves all contacts in parallel.

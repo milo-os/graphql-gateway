@@ -38,6 +38,20 @@ describe('sessionsURL', () => {
     expect(selectorOf(url)).toBe('status.userUID=user-1,status.active=true')
   })
 
+  it('adds status.recent=true when recentOnly is set', () => {
+    const url = sessionsURL({}, { recentOnly: true })
+    expect(url).toBe(`${BASE}?fieldSelector=status.recent%3Dtrue`)
+  })
+
+  it('joins userID, activeOnly and recentOnly selectors in that order', () => {
+    const url = sessionsURL({}, { userID: 'user-1', activeOnly: true, recentOnly: true })
+    expect(selectorOf(url)).toBe('status.userUID=user-1,status.active=true,status.recent=true')
+  })
+
+  it('returns the bare list URL when recentOnly is false', () => {
+    expect(sessionsURL({}, { recentOnly: false })).toBe(BASE)
+  })
+
   it('prefixes the endpoint from x-resource-endpoint-prefix', () => {
     const context = {
       headers: { 'x-resource-endpoint-prefix': '/apis/iam/v1/users/u1/control-plane' },
