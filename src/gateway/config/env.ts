@@ -44,6 +44,14 @@ export const env = {
   /** Deadline for response headers on every upstream call to Milo, in milliseconds (default: 10s) */
   upstreamTimeoutMs: positiveMillis(process.env.UPSTREAM_TIMEOUT_MS, 10_000),
 
+  /**
+   * Deadline for response headers on metric and log queries, in milliseconds
+   * (default: 35s). The telemetry query API gives a query up to 30s
+   * (--query-timeout), so this leaves room for its own 503 to arrive instead
+   * of the gateway timing out first.
+   */
+  telemetryTimeoutMs: positiveMillis(process.env.TELEMETRY_TIMEOUT_MS, 35_000),
+
   /** OTLP URL for telemetry */
   otlpUrl: process.env.OTLP_URL || '',
 

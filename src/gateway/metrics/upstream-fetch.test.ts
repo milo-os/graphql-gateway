@@ -27,6 +27,16 @@ describe('k8sResourceFromURL', () => {
       'useridentities',
     ],
     [`${K8S}/api/v1/namespaces/default`, 'namespaces'],
+    [
+      `${K8S}/apis/resourcemanager.miloapis.com/v1alpha1/projects/p1/control-plane` +
+        `/apis/o11y.miloapis.com/v1alpha1/metrics/api/v1/query_range`,
+      'metrics',
+    ],
+    [
+      `${K8S}/apis/resourcemanager.miloapis.com/v1alpha1/projects/p1/control-plane` +
+        `/apis/o11y.miloapis.com/v1alpha1/logs/loki/api/v1/label/severity/values`,
+      'logs',
+    ],
     [`${K8S}/healthz`, 'unknown'],
     ['not a url', 'unknown'],
   ])('%s -> %s', (url, expected) => {
