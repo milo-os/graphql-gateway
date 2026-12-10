@@ -54,8 +54,9 @@ interface SessionsURLOptions {
 /**
  * Field selector for the milo sessions list. `status.userUID` scopes a
  * cross-user lookup; `status.active=true` asks the provider to drop expired
- * and idle sessions; `status.recent=true` keeps only sessions inside milo's
- * recent window. Returns undefined when none applies, so the default
+ * and idle sessions; `status.recent=true` keeps only sessions inside the
+ * identity provider's recent window (14 days by default, measured from the
+ * session's creation date). Returns undefined when none applies, so the default
  * list URL carries no query string.
  */
 function sessionsFieldSelector({
@@ -101,10 +102,10 @@ function upstreamHeaders(context: ResolverContext): Record<string, string> {
  * with the gateway's mTLS cert in the way, X509 auth wins first and the
  * user-scoped RBAC check 403s.
  */
-async function fetchUpstreamSessions(
+async function listUpstreamSessions(
   context: ResolverContext,
   options: SessionsURLOptions
-): Promise<UpstreamSession[] | null> {
+): Promise<{ items: UpstreamSession[] } | { status: number }> {
   const url = sessionsURL(context, options)
   const response = await getOriginalFetch()(url, { headers: upstreamHeaders(context) })
 
@@ -115,11 +116,26 @@ async function fetchUpstreamSessions(
       url,
       hasAuthorization: !!getHeader(context, 'authorization'),
     })
-    return null
+    return { status: response.status }
   }
 
   const body = (await response.json()) as UpstreamSessionList
-  return body.items ?? []
+  return { items: body.items ?? [] }
+}
+
+/** Same as listUpstreamSessions, but null on a non-OK response. */
+async function fetchUpstreamSessions(
+  context: ResolverContext,
+  options: SessionsURLOptions
+): Promise<UpstreamSession[] | null> {
+  const result = await listUpstreamSessions(context, options)
+  return 'items' in result ? result.items : null
+}
+
+function sessionsListFailed(status?: number): GraphQLError {
+  return new GraphQLError('Failed to list sessions', {
+    extensions: { code: 'SESSIONS_LIST_FAILED', ...(status === undefined ? {} : { status }) },
+  })
 }
 
 /**
@@ -232,17 +248,22 @@ export const sessionsResolvers = {
       context: ResolverContext
     ) => {
       try {
-        const sessions = await fetchUpstreamSessions(context, {
+        const result = await listUpstreamSessions(context, {
           userID: args.userID,
           activeOnly: args.activeOnly,
           recentOnly: args.recentOnly,
         })
-        return (sessions ?? []).map(enrichSession)
+        if ('items' in result) return result.items.map(enrichSession)
+        // The recent list backs a page that needs an error state; an older
+        // milo answers 400 for the unknown selector, so do not hide it as [].
+        if (args.recentOnly) throw sessionsListFailed(result.status)
+        return []
       } catch (error) {
         rethrowGraphQLError(error)
         log.error('Sessions resolver failed', {
           error: error instanceof Error ? error.message : String(error),
         })
+        if (args.recentOnly) throw sessionsListFailed()
         return []
       }
     },

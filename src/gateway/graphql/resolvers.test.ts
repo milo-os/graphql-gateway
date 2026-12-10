@@ -163,8 +163,10 @@ const acmeBillingWithPayment = () => ({
   },
 })
 
-const callSessions = (args: { userID?: string } = {}, context: ReturnType<typeof ctx> = ctx()) =>
-  (additionalResolvers.Query!.sessions as SessionsResolver)(null, args, context)
+const callSessions = (
+  args: { userID?: string; recentOnly?: boolean } = {},
+  context: ReturnType<typeof ctx> = ctx()
+) => (additionalResolvers.Query!.sessions as SessionsResolver)(null, args, context)
 
 const callDeleteSession = (args: { id: string }, context: ReturnType<typeof ctx> = ctx()) =>
   (additionalResolvers.Mutation!.deleteSession as DeleteResolver)(null, args, context)
@@ -231,6 +233,32 @@ describe('Query.sessions', () => {
       Authorization: 'Bearer test',
       Accept: 'application/json',
     })
+  })
+
+  it('requests status.recent=true when recentOnly is set', async () => {
+    fetchSpy.mockResolvedValueOnce(jsonResponse({ items: [] }))
+    await callSessions({ recentOnly: true })
+    const [url] = fetchSpy.mock.calls[0]
+    expect(new URL(url as string).searchParams.get('fieldSelector')).toBe('status.recent=true')
+  })
+
+  it('throws SESSIONS_LIST_FAILED with the status when a recentOnly list gets a non-OK response', async () => {
+    fetchSpy.mockResolvedValueOnce(new Response('bad selector', { status: 400 }))
+    await expect(callSessions({ recentOnly: true })).rejects.toMatchObject({
+      extensions: expect.objectContaining({ code: 'SESSIONS_LIST_FAILED', status: 400 }),
+    })
+  })
+
+  it('throws SESSIONS_LIST_FAILED when a recentOnly list fetch throws', async () => {
+    fetchSpy.mockRejectedValueOnce(new Error('ECONNRESET'))
+    await expect(callSessions({ recentOnly: true })).rejects.toMatchObject({
+      extensions: expect.objectContaining({ code: 'SESSIONS_LIST_FAILED' }),
+    })
+  })
+
+  it('still returns [] on a 400 when recentOnly is not set', async () => {
+    fetchSpy.mockResolvedValueOnce(new Response('bad', { status: 400 }))
+    expect(await callSessions()).toEqual([])
   })
 
   it('reads headers from the yoga-style context.request.headers shape', async () => {
