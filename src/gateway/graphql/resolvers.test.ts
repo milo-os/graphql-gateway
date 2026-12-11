@@ -512,12 +512,12 @@ describe('Mutation.deleteOtherSessions', () => {
     expect(deletedIds()).toEqual([])
   })
 
-  it('throws SESSION_LIST_FAILED and deletes nothing when the list fetch fails', async () => {
+  it('throws SESSIONS_LIST_FAILED and deletes nothing when the list fetch fails', async () => {
     stubUpstream(new Response('boom', { status: 500 }))
     const promise = callDeleteOtherSessions({ keepSessionID: 'keep' })
     await expect(promise).rejects.toBeInstanceOf(GraphQLError)
     await expect(promise).rejects.toMatchObject({
-      extensions: expect.objectContaining({ code: 'SESSION_LIST_FAILED' }),
+      extensions: expect.objectContaining({ code: 'SESSIONS_LIST_FAILED' }),
     })
     expect(deletedIds()).toEqual([])
   })
@@ -574,7 +574,7 @@ describe('Mutation.deleteOtherSessions', () => {
   it('logs the cause when the list fetch throws', async () => {
     fetchSpy.mockRejectedValue(new Error('ECONNRESET'))
     await expect(callDeleteOtherSessions({ keepSessionID: 'keep' })).rejects.toMatchObject({
-      extensions: expect.objectContaining({ code: 'SESSION_LIST_FAILED' }),
+      extensions: expect.objectContaining({ code: 'SESSIONS_LIST_FAILED' }),
     })
     expect(log.error).toHaveBeenCalledWith(
       'Sessions list for deleteOtherSessions failed',
