@@ -465,8 +465,22 @@ export const additionalTypeDefs = /* GraphQL */ `
     selector so milo returns only live sessions (not expired, not idle).
     The default (false) returns every session, expired ones included, which
     staff tooling relies on for audit.
+
+    When recentOnly is true, the request adds a status.recent=true field
+    selector so only sessions inside the identity provider's recent window
+    are returned (14 days by default, measured from the session's creation
+    date). It combines with userID and activeOnly. The default (false)
+    applies no recency filter. Unlike the other modes, a failed upstream
+    list with recentOnly is not hidden as an empty list: the query fails
+    with SESSIONS_LIST_FAILED, carrying the upstream HTTP status in the
+    error extensions when there is one (an older milo answers 400 for the
+    unknown selector).
     """
-    sessions(userID: ID, activeOnly: Boolean = false): [ExtendedSession!]!
+    sessions(
+      userID: ID
+      activeOnly: Boolean = false
+      recentOnly: Boolean = false
+    ): [ExtendedSession!]!
     """
     Lists ContactGroupMemberships across all namespaces, enriched with full
     Contact data for each membership. Resolves all contacts in parallel.
@@ -594,6 +608,15 @@ export const additionalTypeDefs = /* GraphQL */ `
 
   extend type Mutation {
     deleteSession(id: String!): Boolean!
+    """
+    Deletes every session of the caller except keepSessionID and returns how
+    many were deleted. keepSessionID must be one of the caller's own sessions;
+    otherwise nothing is deleted and the call fails with BAD_USER_INPUT.
+    Sessions created more than 90 days ago are left alone. If some deletes
+    fail the rest still run, then the call fails with SESSION_DELETE_FAILED
+    and the deleted and failed counts in the error extensions.
+    """
+    deleteOtherSessions(keepSessionID: String!): Int!
     "Updates a user's profile fields (givenName, familyName, email)."
     updateUser(id: String!, input: UpdateUserInput!): User!
     "Updates a user's preferences stored as annotations."
