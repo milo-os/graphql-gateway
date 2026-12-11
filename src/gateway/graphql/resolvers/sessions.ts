@@ -195,7 +195,7 @@ async function deleteOtherSessions(
   }
   if (!sessions) {
     throw new GraphQLError('Failed to list sessions', {
-      extensions: { code: 'SESSION_LIST_FAILED' },
+      extensions: { code: 'SESSIONS_LIST_FAILED' },
     })
   }
 
