@@ -28,6 +28,15 @@ describe('isLocallyExecutable', () => {
     expect(isLocallyExecutable(doc)).toBe(true)
   })
 
+  it('matches a deleteOtherSessions mutation', () => {
+    const doc = parse(/* GraphQL */ `
+      mutation {
+        deleteOtherSessions(keepSessionID: "sess-1")
+      }
+    `)
+    expect(isLocallyExecutable(doc)).toBe(true)
+  })
+
   it('matches a pure-introspection schema query (codegen)', () => {
     const doc = parse(/* GraphQL */ `
       query IntrospectionQuery {
