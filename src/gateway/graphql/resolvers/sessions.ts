@@ -17,6 +17,7 @@ interface UpstreamSession {
     fingerprintID?: string
     createdAt?: string
     lastUpdatedAt?: string
+    expiresAt?: string
     userAgent?: string
   }
 }
@@ -39,6 +40,7 @@ function enrichSession(session: UpstreamSession) {
     fingerprintID: status.fingerprintID ?? null,
     createdAt: status.createdAt ?? session.metadata?.creationTimestamp ?? '',
     lastUpdatedAt: status.lastUpdatedAt ?? null,
+    expiresAt: status.expiresAt ?? null,
     userAgent: rawUserAgent ? parseUserAgent(rawUserAgent) : null,
     location: ipAddress ? lookupIp(ipAddress) : null,
   }

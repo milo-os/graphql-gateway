@@ -323,6 +323,7 @@ describe('Query.sessions', () => {
               fingerprintID: 'fp-1',
               createdAt: '2026-04-28T10:00:00Z',
               lastUpdatedAt: '2026-04-28T11:00:00Z',
+              expiresAt: '2026-04-28T22:00:00Z',
               userAgent: 'Mozilla/5.0',
             },
           },
@@ -340,6 +341,7 @@ describe('Query.sessions', () => {
       fingerprintID: 'fp-1',
       createdAt: '2026-04-28T10:00:00Z',
       lastUpdatedAt: '2026-04-28T11:00:00Z',
+      expiresAt: '2026-04-28T22:00:00Z',
       userAgent: { browser: 'TestBrowser', os: 'TestOS', formatted: 'parsed:Mozilla/5.0' },
       location: expect.objectContaining({ city: 'Mountain View', countryCode: 'US' }),
     })
@@ -362,6 +364,7 @@ describe('Query.sessions', () => {
     expect(session.location).toBeNull()
     expect(session.ipAddress).toBeNull()
     expect(session.fingerprintID).toBeNull()
+    expect(session.expiresAt).toBeNull()
   })
 
   it('returns an empty list on non-2xx responses', async () => {
