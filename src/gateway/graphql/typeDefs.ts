@@ -20,6 +20,8 @@ export const additionalTypeDefs = /* GraphQL */ `
     fingerprintID: String
     createdAt: String!
     lastUpdatedAt: String
+    "When the identity provider will end this session (RFC 3339). Null when the provider reports no expiry."
+    expiresAt: String
     userAgent: ParsedUserAgent
     location: GeoLocation
   }
