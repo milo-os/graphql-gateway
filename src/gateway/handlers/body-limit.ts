@@ -28,7 +28,8 @@ const reject = (req: IncomingMessage, res: ServerResponse, maxBytes: number, see
  *
  * On success the bytes are stored on `req.body`, which the Hive Gateway's
  * Node adapter uses in place of the already-consumed stream. Returns false
- * when a response has already been sent.
+ * when a response has already been sent, or when the client went away
+ * before the body ended and there is nobody left to answer.
  */
 export const readBodyWithin = async (
   req: IncomingMessage & { body?: unknown },
@@ -45,13 +46,24 @@ export const readBodyWithin = async (
 
   const chunks: Buffer[] = []
   let seen = 0
-  for await (const chunk of req as AsyncIterable<Buffer>) {
-    seen += chunk.length
-    if (seen > maxBytes) {
-      reject(req, res, maxBytes, seen)
-      return false
+  try {
+    for await (const chunk of req as AsyncIterable<Buffer>) {
+      seen += chunk.length
+      if (seen > maxBytes) {
+        reject(req, res, maxBytes, seen)
+        return false
+      }
+      chunks.push(chunk)
     }
-    chunks.push(chunk)
+  } catch (error) {
+    // The client closed the connection mid-body. That is routine, not a
+    // gateway fault, so it is logged quietly rather than thrown.
+    log.debug('GraphQL request body aborted', {
+      error: error instanceof Error ? error.message : String(error),
+      seen,
+    })
+    res.destroy()
+    return false
   }
   req.body = Buffer.concat(chunks, seen)
   return true

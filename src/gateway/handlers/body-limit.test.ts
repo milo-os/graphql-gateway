@@ -15,6 +15,8 @@ let upstream: Server
 let server: Server
 let gateway: ReturnType<typeof createGatewayRuntime>
 let port = 0
+/** What the next readBodyWithin call returned or threw, for the abort test. */
+let onOutcome: ((outcome: boolean | unknown) => void) | undefined
 
 /**
  * The same order as handleGraphQL: cap the body, then hand the request to a
@@ -35,7 +37,15 @@ beforeAll(async () => {
     logging: false,
   })
   server = createServer(async (req, res) => {
-    if (!(await readBodyWithin(req, res, MAX))) return
+    let ok: boolean
+    try {
+      ok = await readBodyWithin(req, res, MAX)
+    } catch (error) {
+      onOutcome?.(error)
+      return
+    }
+    onOutcome?.(ok)
+    if (!ok) return
     return gateway(req, res)
   })
   await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve))
@@ -120,6 +130,27 @@ describe('readBodyWithin', () => {
     const { status, json } = await send(bodyOf(MAX + 1), chunked)
     expect(status).toBe(413)
     expect(json).toEqual(tooLarge)
+  })
+
+  it('returns false without throwing when the client aborts mid-body', async () => {
+    const outcome = new Promise<boolean | unknown>((resolve) => (onOutcome = resolve))
+    const req = request({
+      host: '127.0.0.1',
+      port,
+      path: '/graphql',
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'content-length': 500 },
+    })
+    req.on('error', () => {})
+    // Send part of the declared body, then drop the connection once the
+    // server has started on the request.
+    server.once('request', () => setTimeout(() => req.destroy(), 20))
+    req.write('{"query":"{ echo }"')
+    try {
+      expect(await outcome).toBe(false)
+    } finally {
+      onOutcome = undefined
+    }
   })
 
   it('leaves GET requests to the gateway', async () => {
