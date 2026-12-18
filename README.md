@@ -20,15 +20,26 @@ This project provides a **GraphQL gateway** that sits in front of Milo APIServer
 
 ### Environment Variables
 
-| Variable               | Description                                                                                  | Default                           |
-| ---------------------- | -------------------------------------------------------------------------------------------- | --------------------------------- |
-| `PORT`                 | Port the gateway listens on                                                                  | `4000`                            |
-| `KUBECONFIG`           | Path to kubeconfig file for K8s authentication                                               | Required                          |
-| `SUPERGRAPH_PATH`      | Path to the committed supergraph SDL                                                         | `./supergraph/supergraph.graphql` |
-| `LOGGING`              | Log level (`debug`, `info`, `warn`, `error`)                                                 | `info`                            |
-| `UPSTREAM_TIMEOUT_MS`  | Deadline (ms) per Milo call: headers on the user-token path, whole response on the mTLS path | `10000` (10s)                     |
-| `TELEMETRY_TIMEOUT_MS` | Deadline (ms) for response headers on metric and log queries to the telemetry query API      | `35000` (35s)                     |
-| `NODE_EXTRA_CA_CERTS`  | Path to CA certificate for trusting K8s API server                                           | Required for mTLS                 |
+| Variable                 | Description                                                                                     | Default                           |
+| ------------------------ | ----------------------------------------------------------------------------------------------- | --------------------------------- |
+| `PORT`                   | Port the gateway listens on                                                                     | `4000`                            |
+| `KUBECONFIG`             | Path to kubeconfig file for K8s authentication                                                  | Required                          |
+| `SUPERGRAPH_PATH`        | Path to the committed supergraph SDL                                                            | `./supergraph/supergraph.graphql` |
+| `LOGGING`                | Log level (`debug`, `info`, `warn`, `error`)                                                    | `info`                            |
+| `UPSTREAM_TIMEOUT_MS`    | Deadline (ms) per Milo call: headers on the user-token path, whole response on the mTLS path    | `10000` (10s)                     |
+| `TELEMETRY_TIMEOUT_MS`   | Deadline (ms) for response headers on metric and log queries to the telemetry query API         | `35000` (35s)                     |
+| `NODE_EXTRA_CA_CERTS`    | Path to CA certificate for trusting K8s API server                                              | Required for mTLS                 |
+| `GRAPHQL_MAX_BODY_BYTES` | Largest request body; bigger bodies get a 413                                                   | `262144` (256 KiB)                |
+| `GRAPHQL_MAX_DEPTH`      | Deepest field nesting in an operation                                                           | `12`                              |
+| `GRAPHQL_MAX_ALIASES`    | Most aliased fields in an operation. Sized for cloud-portal's unpaginated per-org members query | `200`                             |
+| `GRAPHQL_MAX_TOKENS`     | Most lexical tokens in a document                                                               | `4000`                            |
+| `GRAPHQL_MAX_COST`       | Highest graphql-armor cost score for an operation                                               | `5000`                            |
+
+An operation over a limit is refused with a GraphQL error that names the
+limit, and the gateway logs a warning. The defaults sit well above the largest
+operations the portals send: `src/gateway/runtime/limits.test.ts` replays
+every cloud-portal and staff-portal operation against them. Raise a limit with
+its variable rather than reshaping a query.
 
 ### Project Scripts
 

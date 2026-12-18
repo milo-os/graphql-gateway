@@ -25,6 +25,21 @@ export const positiveMillis = (raw: string | undefined, fallback: number): numbe
 }
 
 /**
+ * Parses a positive integer limit from the environment. Falls back when the
+ * value is unset, non-numeric, zero or negative, and logs the bad value so a
+ * typo does not silently remove a limit.
+ */
+export const positiveInt = (raw: string | undefined, fallback: number): number => {
+  if (raw === undefined || raw === '') return fallback
+  const parsed = Math.floor(Number(raw))
+  if (!Number.isFinite(parsed) || parsed <= 0) {
+    log.warn('Ignoring invalid limit from environment', { raw, fallback })
+    return fallback
+  }
+  return parsed
+}
+
+/**
  * Environment configuration for the gateway.
  * All values can be overridden via environment variables.
  */
@@ -84,4 +99,25 @@ export const env = {
 
   /** Path to the MaxMind GeoLite2-City.mmdb database file */
   maxmindDbPath: process.env.MAXMIND_DB_PATH || '',
+
+  /**
+   * Limits on each GraphQL request. The defaults leave a wide margin over the
+   * largest operations cloud-portal and staff-portal send, which
+   * runtime/limits.test.ts replays from runtime/testdata/portal-operations.json.
+   */
+  limits: {
+    /** Largest request body in bytes (default: 256 KiB). */
+    maxBodyBytes: positiveInt(process.env.GRAPHQL_MAX_BODY_BYTES, 256 * 1024),
+    /** Deepest field nesting in an operation (default: 12). */
+    maxDepth: positiveInt(process.env.GRAPHQL_MAX_DEPTH, 12),
+    /**
+     * Most aliased fields in an operation (default: 200). cloud-portal lists
+     * members for every org a user belongs to in one aliased query, unpaginated.
+     */
+    maxAliases: positiveInt(process.env.GRAPHQL_MAX_ALIASES, 200),
+    /** Most lexical tokens in a document (default: 4000, enough for that 200-org query). */
+    maxTokens: positiveInt(process.env.GRAPHQL_MAX_TOKENS, 4000),
+    /** Highest graphql-armor cost score for an operation (default: 5000). */
+    maxCost: positiveInt(process.env.GRAPHQL_MAX_COST, 5000),
+  },
 }
