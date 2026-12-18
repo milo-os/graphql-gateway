@@ -2,7 +2,7 @@
 # Both stages use the same Debian (glibc) image. Native modules such as the
 # query planner install a binary for the build stage's C library, so the
 # runtime stage must keep the same one (datum-cloud/infra#8476).
-FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818 AS builder
+FROM node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b AS builder
 
 WORKDIR /app
 
@@ -23,7 +23,7 @@ RUN pnpm build && \
     pnpm prune --prod --ignore-scripts
 
 # --- Stage 2: Runtime ---
-FROM node:26.15.0-trixie-slim@sha256:d1bc497dd8ceb2b022365a924f667bca16d1cfe64079911ede70f426a8346818
+FROM node:26.15.1-trixie-slim@sha256:733cc443cf6497f7bbaa3e522c0367f36a806b53713eae68cbc28bfbc5e8849b
 
 ARG VERSION=dev
 
