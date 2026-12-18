@@ -4,6 +4,7 @@ import { maxAliasesPlugin } from '@escape.tech/graphql-armor-max-aliases'
 import { maxDepthPlugin } from '@escape.tech/graphql-armor-max-depth'
 import { maxTokensPlugin } from '@escape.tech/graphql-armor-max-tokens'
 import { costLimitPlugin } from '@escape.tech/graphql-armor-cost-limit'
+import { blockFieldSuggestionsPlugin } from '@escape.tech/graphql-armor-block-field-suggestions'
 import { log } from '@/shared/utils'
 
 export interface OperationLimits {
@@ -11,6 +12,13 @@ export interface OperationLimits {
   maxAliases: number
   maxTokens: number
   maxCost: number
+}
+
+export interface SchemaExposure {
+  /** Answer __schema / __type and keep field suggestions in errors. */
+  introspection: boolean
+  /** Serve the Laboratory UI and the landing page. */
+  laboratory: boolean
 }
 
 export type LimitName = 'depth' | 'aliases' | 'tokens' | 'cost'
@@ -43,3 +51,22 @@ export const operationLimitPlugins = (
     costLimitPlugin({ maxCost: limits.maxCost, onReject: [report('cost')] }),
   ]
 }
+
+/**
+ * Gateway options that decide how much of the schema anonymous callers can
+ * discover. With introspection off, __schema and __type are rejected and
+ * "Did you mean ...?" suggestions are stripped from validation errors, which
+ * would otherwise leak field names one guess at a time. __typename stays
+ * available because urql adds it to every selection.
+ */
+export const schemaExposureOptions = (
+  exposure: SchemaExposure
+): { landingPage: boolean; graphiql: boolean; disableIntrospection?: Record<string, never> } => ({
+  landingPage: exposure.laboratory,
+  graphiql: exposure.laboratory,
+  ...(exposure.introspection ? {} : { disableIntrospection: {} }),
+})
+
+/** Plugins that go with {@link schemaExposureOptions}. */
+export const schemaExposurePlugins = (exposure: SchemaExposure): Plugin[] =>
+  exposure.introspection ? [] : [blockFieldSuggestionsPlugin()]

@@ -40,6 +40,20 @@ export const positiveInt = (raw: string | undefined, fallback: number): number =
 }
 
 /**
+ * Parses an on/off switch from the environment. Accepts true/false, 1/0,
+ * yes/no and on/off in any case; anything else keeps the fallback and is
+ * logged.
+ */
+export const flag = (raw: string | undefined, fallback: boolean): boolean => {
+  if (raw === undefined || raw === '') return fallback
+  const value = raw.trim().toLowerCase()
+  if (['true', '1', 'yes', 'on'].includes(value)) return true
+  if (['false', '0', 'no', 'off'].includes(value)) return false
+  log.warn('Ignoring invalid switch from environment', { raw, fallback })
+  return fallback
+}
+
+/**
  * Environment configuration for the gateway.
  * All values can be overridden via environment variables.
  */
@@ -120,4 +134,14 @@ export const env = {
     /** Highest graphql-armor cost score for an operation (default: 5000). */
     maxCost: positiveInt(process.env.GRAPHQL_MAX_COST, 5000),
   },
+
+  /**
+   * Answer schema introspection (__schema, __type) and keep "did you mean"
+   * field suggestions in errors (default: off). Staging turns it on for the
+   * portals' codegen.
+   */
+  introspection: flag(process.env.GRAPHQL_INTROSPECTION, false),
+
+  /** Serve the Hive Laboratory UI and landing page (default: off). */
+  laboratory: flag(process.env.GRAPHQL_LABORATORY, false),
 }

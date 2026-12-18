@@ -4,7 +4,13 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
 import { createGatewayRuntime } from '@graphql-hive/gateway'
 import { createSchema, createYoga } from 'graphql-yoga'
 import { env } from '@/gateway/config'
-import { operationLimitPlugins, type LimitName } from './limits'
+import {
+  operationLimitPlugins,
+  schemaExposureOptions,
+  schemaExposurePlugins,
+  type LimitName,
+  type SchemaExposure,
+} from './limits'
 import portalOperations from './testdata/portal-operations.json'
 
 vi.mock('@/shared/utils', () => ({
@@ -51,13 +57,19 @@ beforeAll(async () => {
 
 afterAll(() => new Promise<void>((resolve) => upstream.close(() => resolve())))
 
+const PRODUCTION: SchemaExposure = { introspection: false, laboratory: false }
+
 /** A gateway wired the way runtime/index.ts wires the production one. */
-const buildGateway = () => {
+const buildGateway = (exposure: SchemaExposure) => {
   const rejected: LimitName[] = []
   const gateway = createGatewayRuntime({
     proxy: { endpoint: upstreamUrl },
     logging: false,
-    plugins: () => [...operationLimitPlugins(limits, (limit) => rejected.push(limit))],
+    ...schemaExposureOptions(exposure),
+    plugins: () => [
+      ...operationLimitPlugins(limits, (limit) => rejected.push(limit)),
+      ...schemaExposurePlugins(exposure),
+    ],
   })
   return { gateway, rejected }
 }
@@ -67,10 +79,10 @@ type Body = { data?: Record<string, unknown> | null; errors?: { message: string 
 type Built = ReturnType<typeof buildGateway>
 
 /** Builds the gateway once the upstream is listening, and disposes of it after. */
-const useGateway = (): Built => {
+const useGateway = (exposure: SchemaExposure): Built => {
   const built = {} as Built
   beforeAll(() => {
-    Object.assign(built, buildGateway())
+    Object.assign(built, buildGateway(exposure))
   })
   afterAll(() => built.gateway.dispose())
   return built
@@ -99,7 +111,7 @@ const nested = (levels: number): string => {
 const messages = (body: Body) => (body.errors ?? []).map((e) => e.message).join('\n')
 
 describe('operation limits', () => {
-  const built = useGateway()
+  const built = useGateway(PRODUCTION)
 
   it('uses the documented defaults', () => {
     expect(limits).toEqual({
@@ -184,5 +196,66 @@ describe('operation limits', () => {
 
     await post(built.gateway, membersBatch(limits.maxAliases + 1))
     expect(built.rejected).toContain('aliases')
+  })
+})
+
+describe('schema exposure', () => {
+  const introspect = '{ __schema { queryType { name } } }'
+
+  describe('production (introspection and Laboratory off)', () => {
+    const built = useGateway(PRODUCTION)
+
+    it('rejects __schema and __type', async () => {
+      expect(messages((await post(built.gateway, introspect)).body)).toMatch(/introspection/i)
+      expect(
+        messages((await post(built.gateway, '{ __type(name: "Query") { name } }')).body)
+      ).toMatch(/introspection/i)
+    })
+
+    it('still answers __typename, which urql adds to every selection', async () => {
+      expect((await post(built.gateway, '{ __typename hello }')).body).toEqual({
+        data: { __typename: 'Query', hello: 'hi' },
+      })
+    })
+
+    it('drops "Did you mean" suggestions from validation errors', async () => {
+      const text = messages((await post(built.gateway, '{ helo }')).body)
+      expect(text).toMatch(/Cannot query field "helo"/)
+      expect(text).not.toMatch(/Did you mean/)
+    })
+
+    it('serves no Laboratory and no landing page', async () => {
+      const lab = await built.gateway.fetch('http://gw.test/graphql', {
+        headers: { accept: 'text/html' },
+      })
+      expect(lab.headers.get('content-type') ?? '').not.toContain('text/html')
+      const landing = await built.gateway.fetch('http://gw.test/', {
+        headers: { accept: 'text/html' },
+      })
+      expect(landing.status).toBe(404)
+      expect(await landing.text()).not.toMatch(/<html/i)
+    })
+  })
+
+  describe('with GRAPHQL_INTROSPECTION and GRAPHQL_LABORATORY on (staging)', () => {
+    const built = useGateway({ introspection: true, laboratory: true })
+
+    it('answers introspection', async () => {
+      expect((await post(built.gateway, introspect)).body).toEqual({
+        data: { __schema: { queryType: { name: 'Query' } } },
+      })
+    })
+
+    it('keeps "Did you mean" suggestions', async () => {
+      expect(messages((await post(built.gateway, '{ helo }')).body)).toMatch(/Did you mean "hello"/)
+    })
+
+    it('serves the Laboratory', async () => {
+      const lab = await built.gateway.fetch('http://gw.test/graphql', {
+        headers: { accept: 'text/html' },
+      })
+      expect(lab.status).toBe(200)
+      expect(lab.headers.get('content-type')).toContain('text/html')
+    })
   })
 })

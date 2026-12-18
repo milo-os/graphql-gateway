@@ -4,7 +4,7 @@ vi.mock('@/shared/utils', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
 }))
 
-import { positiveInt, positiveMillis } from './env'
+import { flag, positiveInt, positiveMillis } from './env'
 
 describe('positiveMillis', () => {
   it.each([
@@ -35,5 +35,27 @@ describe('positiveInt', () => {
     ['12.9', 12],
   ])('%s -> %s', (raw, expected) => {
     expect(positiveInt(raw, 50)).toBe(expected)
+  })
+})
+
+describe('flag', () => {
+  it.each([
+    [undefined, false],
+    ['', false],
+    ['true', true],
+    ['TRUE', true],
+    ['1', true],
+    ['yes', true],
+    ['on', true],
+    ['false', false],
+    ['0', false],
+    ['off', false],
+    ['enabled', false],
+  ])('%s -> %s', (raw, expected) => {
+    expect(flag(raw, false)).toBe(expected)
+  })
+
+  it('keeps a true fallback for an unrecognised value', () => {
+    expect(flag('maybe', true)).toBe(true)
   })
 })

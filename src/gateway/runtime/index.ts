@@ -6,7 +6,7 @@ import { usePrometheusMetrics } from '@/gateway/metrics/metrics'
 import { useGatewayLocalSchema } from '@/gateway/graphql'
 import { getSupergraph } from './supergraph'
 import { useForwardUserAgent } from './user-agent'
-import { operationLimitPlugins } from './limits'
+import { operationLimitPlugins, schemaExposureOptions, schemaExposurePlugins } from './limits'
 
 export { initializeGateway, isSupergraphReady } from './supergraph'
 
@@ -18,9 +18,13 @@ export const gateway = createGatewayRuntime({
   supergraph: getSupergraph,
   logging: env.logLevel,
   unifiedGraphHandler,
+  // Laboratory, landing page and introspection are off unless the
+  // environment turns them on (GRAPHQL_LABORATORY, GRAPHQL_INTROSPECTION).
+  ...schemaExposureOptions(env),
   plugins: (ctx) => [
     // Depth, alias, token and cost limits on every operation (GRAPHQL_MAX_*).
     ...operationLimitPlugins(env.limits),
+    ...schemaExposurePlugins(env),
     // Uses the SDK configured in telemetry/telemetry.ts via openTelemetrySetup
     useOpenTelemetry({}),
     // Uses the SDK configured in metrics/metrics.ts via usePrometheusMetrics
