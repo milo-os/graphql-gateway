@@ -114,12 +114,20 @@ describe('operation limits', () => {
   const built = useGateway(PRODUCTION)
 
   it('uses the documented defaults', () => {
-    expect(limits).toEqual({
-      maxBodyBytes: 262_144,
-      maxDepth: 12,
-      maxAliases: 200,
-      maxTokens: 4000,
-      maxCost: 5000,
+    expect({
+      limits,
+      introspection: env.introspection,
+      laboratory: env.laboratory,
+    }).toEqual({
+      limits: {
+        maxBodyBytes: 262_144,
+        maxDepth: 12,
+        maxAliases: 200,
+        maxTokens: 4000,
+        maxCost: 5000,
+      },
+      introspection: false,
+      laboratory: false,
     })
   })
 

@@ -1,4 +1,5 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest'
+import type * as Armor from '@escape.tech/graphql-armor-block-field-suggestions'
 
 vi.mock('@/shared/utils', () => ({
   log: { debug: vi.fn(), info: vi.fn(), warn: vi.fn(), error: vi.fn() },
@@ -12,6 +13,13 @@ vi.mock('./supergraph', async (orig) => {
   return { ...real, getSupergraph: () => sdl }
 })
 
+// Wrap the real plugin factory so the test can see the runtime call it.
+vi.mock('@escape.tech/graphql-armor-block-field-suggestions', async (orig) => {
+  const real = await orig<typeof Armor>()
+  return { ...real, blockFieldSuggestionsPlugin: vi.fn(real.blockFieldSuggestionsPlugin) }
+})
+
+import { blockFieldSuggestionsPlugin } from '@escape.tech/graphql-armor-block-field-suggestions'
 import { env } from '@/gateway/config'
 import { gateway } from './index'
 
@@ -46,6 +54,13 @@ describe('production gateway with default settings', () => {
   it('rejects __type', async () => {
     const text = await post('{ __type(name: "Query") { name } }')
     expect(text).toMatch(/introspection has been disabled/i)
+  })
+
+  // This harness cannot build the full schema, so a misspelt field never
+  // draws a hint here with or without the plugin; limits.test.ts checks the
+  // plugin's effect. This checks the production runtime installs it.
+  it('installs the plugin that drops "Did you mean" suggestions', () => {
+    expect(blockFieldSuggestionsPlugin).toHaveBeenCalled()
   })
 
   it('rejects an operation over the alias limit, naming the limit', async () => {
