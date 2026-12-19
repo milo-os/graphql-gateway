@@ -1,4 +1,5 @@
 import type { IncomingMessage, ServerResponse } from 'node:http'
+import { Readable } from 'node:stream'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { runtime, auth, sent } = vi.hoisted(() => ({
@@ -80,8 +81,9 @@ const CLIENT_RESOURCE_HEADERS = {
   'x-resource-endpoint-prefix': '/client/prefix',
 }
 
+// A real (empty) stream: handleGraphQL reads the POST body before forwarding.
 const graphReq = (url: string, headers: Record<string, string> = {}) =>
-  ({
+  Object.assign(Readable.from([]), {
     url,
     method: 'POST',
     headers: { host: 'gateway.test', ...headers },
