@@ -15,8 +15,6 @@ let k8sServer: string | null = null
 let mtlsFetch: typeof fetch | null = null
 let mtlsConfig: K8sMTLSConfig | null = null
 let initialized = false
-// Saved before the global fetch override so non-K8s requests keep using it.
-let savedOriginalFetch: typeof fetch | null = null
 // Pooled fetch without the client cert, with duration / in-flight metrics,
 // for callers that need milo to authenticate the *end user* via bearer token
 // (the local resolvers).
@@ -27,8 +25,9 @@ let telemetryFetch: typeof fetch | null = null
 /**
  * Initialize K8s authentication by loading mTLS credentials from kubeconfig.
  *
- * This also overrides the global fetch to use mTLS for ALL HTTP requests
- * to the K8s API server, including internal GraphQL Mesh fetches.
+ * The global fetch is left alone, so the client cert is presented only by
+ * callers that ask for it through getMTLSFetch(). Milo prefers the cert over a
+ * bearer token and would run a user's request as the gateway.
  *
  * @throws Error if KUBECONFIG is not set or kubeconfig is invalid
  */
@@ -51,19 +50,6 @@ export function initAuth(): void {
   telemetryFetch = instrumentFetch(
     withCorrelation(withDeadline(createUserFetch(), { timeoutMs: env.telemetryTimeoutMs }))
   )
-
-  // Override global fetch to use mTLS for requests to the K8s API server
-  savedOriginalFetch = globalThis.fetch
-  globalThis.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
-    const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
-
-    if (url.startsWith(k8sServer!)) {
-      log.debug('Using mTLS fetch for K8s API request', { url })
-      return mtlsFetch!(input, init)
-    }
-
-    return savedOriginalFetch!(input, init)
-  }) as typeof fetch
 
   initialized = true
   log.info('K8s mTLS auth initialized', {
@@ -97,14 +83,9 @@ export function getMTLSFetch(): typeof fetch {
 
 /**
  * Get a fetch for callers that need to reach the K8s API server WITHOUT
- * presenting the gateway's client cert. It bypasses the global mTLS
- * override and reuses a pooled set of keep-alive connections.
- *
- * The default global fetch routes K8s-bound requests through the mTLS agent,
- * which means K8s authenticates the request as the gateway's identity. For
- * user-scoped paths that need milo to authenticate the *end user* via the
- * forwarded bearer token, callers must use this fetch instead so no client
- * cert is presented and the bearer-token authenticator wins.
+ * presenting the gateway's client cert, so milo authenticates the *end user*
+ * via the forwarded bearer token. Reuses a pooled set of keep-alive
+ * connections.
  *
  * Node's TLS still validates milo's server cert via NODE_EXTRA_CA_CERTS.
  * Calls are recorded in the graphql_gateway_local_fetch_* metrics.

@@ -10,7 +10,7 @@ import {
   type GraphQLObjectType,
 } from 'graphql'
 
-// Resolvers call getOriginalFetch() to bypass the global mTLS-wrapped fetch.
+// Resolvers call getOriginalFetch() so no client cert is presented.
 // Mock it to return whatever globalThis.fetch is at call-time so the existing
 // vi.stubGlobal('fetch', spy) plumbing in each describe block continues to
 // work without the test having to thread a mock through the auth module.

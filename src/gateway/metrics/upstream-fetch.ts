@@ -5,7 +5,7 @@ const DURATION_METRIC = 'graphql_gateway_local_fetch_duration_seconds'
 const INFLIGHT_METRIC = 'graphql_gateway_local_fetch_inflight'
 const O11Y_GROUP = 'o11y.miloapis.com'
 
-// Local resolvers call milo through the pre-override fetch (see
+// Local resolvers call milo through their own pooled fetch (see
 // getOriginalFetch), which the Hive Gateway fetch metrics never see. These
 // cover that path. Registered on prom-client's default registry, which is the
 // one usePrometheus serves on /metrics. Reuse an existing metric so a module

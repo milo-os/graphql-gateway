@@ -697,7 +697,7 @@ export const organizationsResolvers = {
     ) => {
       try {
         const authorization = getHeader(context, 'authorization')
-        // Use the pre-override fetch (bearer, not the gateway's mTLS cert) so
+        // Send the bearer token without the gateway's mTLS cert so
         // milo authorizes the end user — same reasoning as Query.sessions.
         const fetchFn = getOriginalFetch()
         const headers = {
