@@ -99,7 +99,7 @@ function upstreamHeaders(context: ResolverContext): Record<string, string> {
  * Lists sessions from milo. Returns null on a non-OK response so each caller
  * decides whether that means an empty list or an error.
  *
- * Uses the pre-override fetch so no client cert is presented. milo's
+ * Uses getOriginalFetch() so no client cert is presented. milo's
  * user-scoped path needs to authenticate the *end user* via bearer token;
  * with the gateway's mTLS cert in the way, X509 auth wins first and the
  * user-scoped RBAC check 403s.
@@ -141,9 +141,9 @@ function sessionsListFailed(status?: number): GraphQLError {
 }
 
 /**
- * Sends the DELETE for one session and returns the HTTP status. Same
- * bypass of the mTLS-wrapped global fetch as fetchUpstreamSessions. A 404
- * (already gone) is the caller's to judge.
+ * Sends the DELETE for one session and returns the HTTP status. Sends no
+ * client cert, like fetchUpstreamSessions. A 404 (already gone) is the
+ * caller's to judge.
  */
 async function deleteUpstreamSession(context: ResolverContext, id: string): Promise<number> {
   const url = sessionsURL(context, { name: id })

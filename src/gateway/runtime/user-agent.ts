@@ -15,7 +15,7 @@ const inboundUserAgent = (context: unknown): string | undefined => {
  * Sets the User-Agent on every subgraph call the router makes to Milo.
  *
  * Federated fields reach Milo through Hive Gateway's own fetch
- * (@whatwg-node/fetch), not the global fetch the gateway wraps, so
+ * (@whatwg-node/fetch), not the fetches the gateway wraps, so
  * withCorrelation never sees them and Milo would record that fetch's default
  * of "node". This sends the same value the local resolvers send: the caller's
  * User-Agent followed by the gateway's token, or only the gateway's token for

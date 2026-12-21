@@ -46,7 +46,7 @@ describe('useForwardUserAgent onFetch', () => {
 
 /**
  * End to end through a real Hive Gateway runtime: the router's own fetch,
- * not the gateway's wrapped global fetch, carries the header to the upstream.
+ * not the global fetch, carries the header to the upstream.
  */
 describe('useForwardUserAgent in a gateway runtime', () => {
   let upstream: Server
