@@ -45,8 +45,15 @@ interface UpstreamOrganizationMembershipList {
   items?: UpstreamOrganizationMembership[]
 }
 
+/** Label milo puts on a UserInvitation its email domain joining controller made. */
+const JOIN_METHOD_LABEL = 'iam.miloapis.com/join-method'
+/** JOIN_METHOD_LABEL value of an email domain offer. */
+const JOIN_METHOD_EMAIL_DOMAIN = 'EmailDomain'
+/** Label recording the email domain an offer was made for. */
+const EMAIL_DOMAIN_LABEL = 'iam.miloapis.com/email-domain'
+
 interface UpstreamUserInvitation {
-  metadata?: { name?: string; creationTimestamp?: string }
+  metadata?: { name?: string; creationTimestamp?: string; labels?: Record<string, string> }
   spec?: {
     givenName?: string
     familyName?: string
@@ -422,6 +429,7 @@ type OrgMemberResult = {
   type: string
   invitationState: string | null
   expiresAt: string | null
+  emailDomain: string | null
   createdAt: string | null
   userName: string | null
   avatarUrl: string | null
@@ -464,6 +472,12 @@ async function fetchOrgProjects(
   }
 }
 
+/** The domain an email domain offer was made for, or null for an invitation someone sent. */
+function emailDomainOf(labels?: Record<string, string>): string | null {
+  if (labels?.[JOIN_METHOD_LABEL] !== JOIN_METHOD_EMAIL_DOMAIN) return null
+  return labels[EMAIL_DOMAIN_LABEL] || null
+}
+
 async function fetchOrgMembers(
   orgName: string,
   context: ResolverContext
@@ -494,6 +508,7 @@ async function fetchOrgMembers(
           type: 'member',
           invitationState: null,
           expiresAt: null,
+          emailDomain: null,
           createdAt: m.metadata?.creationTimestamp ?? null,
           userName: m.spec?.userRef?.name ?? null,
           avatarUrl: m.status?.user?.avatarUrl ?? null,
@@ -516,6 +531,7 @@ async function fetchOrgMembers(
           type: 'invitation',
           invitationState: inv.spec?.state ?? null,
           expiresAt: inv.spec?.expirationDate ?? null,
+          emailDomain: emailDomainOf(inv.metadata?.labels),
           createdAt: inv.metadata?.creationTimestamp ?? null,
           userName: null,
           avatarUrl: null,

@@ -296,6 +296,8 @@ export const additionalTypeDefs = /* GraphQL */ `
     invitationState: String
     "Only set for invitations: when it stops being accepted (RFC 3339)."
     expiresAt: String
+    "Only set for email domain offers: the domain that lets this person join. Null for members and for invitations someone sent."
+    emailDomain: String
     createdAt: String
     "The member's user resource name. Null for invitations, which have no user yet."
     userName: String
