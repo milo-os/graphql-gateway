@@ -1422,6 +1422,7 @@ describe('Query.organizationMembers', () => {
       roles: ['viewer'],
       type: 'member',
       expiresAt: null,
+      emailDomain: null,
       userName: 'user-1',
       avatarUrl: 'https://cdn.example.com/ada.png',
     })
@@ -1432,11 +1433,48 @@ describe('Query.organizationMembers', () => {
       email: 'bob@example.com',
       invitationState: 'Pending',
       expiresAt: '2024-02-08T00:00:00Z',
+      emailDomain: null,
       type: 'invitation',
       userName: null,
       avatarUrl: null,
     })
     expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
+  it('sets emailDomain only on offers made by email domain joining', async () => {
+    fetchSpy.mockImplementation((url: string) => {
+      if (url.includes('organizationmemberships')) {
+        return Promise.resolve(jsonResponse({ items: [] }))
+      }
+      return Promise.resolve(
+        jsonResponse({
+          items: [
+            {
+              metadata: {
+                name: 'email-domain-user-1',
+                labels: {
+                  'iam.miloapis.com/join-method': 'EmailDomain',
+                  'iam.miloapis.com/email-domain': 'example.com',
+                },
+              },
+              spec: { email: 'ada@example.com', state: 'Pending' },
+            },
+            {
+              metadata: {
+                name: 'inv-1',
+                labels: { 'iam.miloapis.com/email-domain': 'example.com' },
+              },
+              spec: { email: 'bob@example.com', state: 'Pending' },
+            },
+          ],
+        })
+      )
+    })
+
+    expect(await callOrgMembers('acme')).toMatchObject([
+      { name: 'email-domain-user-1', emailDomain: 'example.com' },
+      { name: 'inv-1', emailDomain: null },
+    ])
   })
 
   it('returns partial results when one fetch fails', async () => {
