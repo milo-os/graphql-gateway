@@ -23,12 +23,13 @@ import * as dotenv from 'dotenv'
 
 dotenv.config()
 
-// The URL of your running GraphQL Gateway (local or remote)
-const GRAPHQL_ENDPOINT = process.env.GRAPHQL_URL || 'http://localhost:4000/graphql' // or 'https://graphql.prod.env.datum.net/graphql'
+// The URL of a running GraphQL Gateway. Introspection is off by default, so use
+// the staging gateway (GRAPHQL_INTROSPECTION=true) or a local one with it enabled.
+const GRAPHQL_ENDPOINT = process.env.GRAPHQL_URL || 'http://localhost:4000/graphql'
 
 const config: CodegenConfig = {
   overwrite: true,
-  // Point schema to the gateway to fetch the latest schema introspection
+  // Point schema to a gateway with introspection enabled to fetch the latest schema
   schema: {
     [GRAPHQL_ENDPOINT]: {
       headers: {},
@@ -146,7 +147,7 @@ export async function graphqlRequest<TData, TVariables>(
 ```
 
 > [!NOTE]
-> This is just a reference implementation. Since the Gateway exposes a standard GraphQL introspection endpoint, you are free to use any GraphQL client (Apollo, Urql, or custom fetch wrappers) and implement your own error handling or logic as needed.
+> This is just a reference implementation. Introspection is off by default (`GRAPHQL_INTROSPECTION`) and on in staging, so run codegen against the staging gateway, not production. You are free to use any GraphQL client (Apollo, Urql, or custom fetch wrappers) and implement your own error handling or logic as needed.
 
 ## 3. Querying Resources
 

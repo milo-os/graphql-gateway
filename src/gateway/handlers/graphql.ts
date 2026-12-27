@@ -1,10 +1,16 @@
 import type { IncomingMessage } from 'node:http'
 import { sendJson, parseUrl } from '@/gateway/utils'
-import { validParentResources, scopedEndpoints, SCOPED_RESOURCE_PATTERN } from '@/gateway/config'
+import {
+  env,
+  validParentResources,
+  scopedEndpoints,
+  SCOPED_RESOURCE_PATTERN,
+} from '@/gateway/config'
 import { gateway } from '@/gateway/runtime'
 import { log } from '@/shared/utils'
 import { countGraphQLResponse } from '@/gateway/metrics/graphql-responses'
 import type { ScopedMatch, GatewayHandler } from '@/gateway/types'
+import { readBodyWithin } from './body-limit'
 
 /**
  * Parse a scoped URL match into a structured object.
@@ -93,6 +99,8 @@ export const handleGraphQL: GatewayHandler = async (req, res) => {
     log.info('Root GraphQL request')
     clearResourceHeaders(req)
   }
+
+  if (!(await readBodyWithin(req, res, env.limits.maxBodyBytes))) return
 
   return gateway(req, res)
 }

@@ -1,0 +1,339 @@
+{
+  "about": "Every GraphQL operation cloud-portal and staff-portal build, captured from their main branches on 2026-12-18 by running each op builder and applying urql formatDocument (which adds __typename), as sent on the wire. Variables are placeholders. limits.test.ts checks that the default limits accept all of them. Re-capture when a portal adds a large operation.",
+  "operations": [
+    {
+      "source": "cloud-portal",
+      "operationName": "OrganizationMemberships",
+      "query": "query OrganizationMemberships {\n  listResourcemanagerMiloapisComV1alpha1OrganizationMembershipForAllNamespaces {\n    items {\n      metadata {\n        uid\n        name\n        namespace\n        creationTimestamp\n        resourceVersion\n        labels\n        annotations\n        __typename\n      }\n      spec {\n        organizationRef {\n          name\n          __typename\n        }\n        roles {\n          name\n          namespace\n          __typename\n        }\n        userRef {\n          name\n          __typename\n        }\n        __typename\n      }\n      status {\n        organization {\n          displayName\n          type\n          __typename\n        }\n        conditions {\n          reason\n          status\n          type\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    metadata {\n      continue\n      remainingItemCount\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {}
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "Organization",
+      "query": "query Organization($v1: String!) {\n  readResourcemanagerMiloapisComV1alpha1Organization(name: $v1) {\n    metadata {\n      uid\n      name\n      namespace\n      creationTimestamp\n      resourceVersion\n      annotations\n      __typename\n    }\n    spec {\n      type\n      __typename\n    }\n    status {\n      conditions {\n        type\n        status\n        reason\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "org-1"
+      }
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "OrganizationCreate",
+      "query": "mutation OrganizationCreate($v1: com_miloapis_resourcemanager_v1alpha1_Organization_Input) {\n  createResourcemanagerMiloapisComV1alpha1Organization(input: $v1) {\n    metadata {\n      uid\n      name\n      namespace\n      creationTimestamp\n      resourceVersion\n      annotations\n      __typename\n    }\n    spec {\n      type\n      __typename\n    }\n    status {\n      conditions {\n        type\n        status\n        reason\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": {
+          "metadata": {
+            "name": "org-1",
+            "annotations": {
+              "kubernetes.io/display-name": "Org"
+            }
+          },
+          "spec": {
+            "type": "Standard"
+          }
+        }
+      }
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "OrganizationUpdate",
+      "query": "mutation OrganizationUpdate($v1: String!, $v2: JSON) {\n  patchResourcemanagerMiloapisComV1alpha1Organization(name: $v1, input: $v2) {\n    metadata {\n      uid\n      name\n      namespace\n      creationTimestamp\n      resourceVersion\n      annotations\n      __typename\n    }\n    spec {\n      type\n      __typename\n    }\n    status {\n      conditions {\n        type\n        status\n        reason\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "org-1",
+        "v2": {
+          "metadata": {
+            "annotations": {
+              "kubernetes.io/display-name": "Org"
+            }
+          }
+        }
+      }
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "OrganizationDelete",
+      "query": "mutation OrganizationDelete($v1: String!) {\n  deleteResourcemanagerMiloapisComV1alpha1Organization(name: $v1) {\n    status\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "org-1"
+      }
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "OrganizationMembershipList",
+      "query": "query OrganizationMembershipList {\n  listResourcemanagerMiloapisComV1alpha1OrganizationMembershipForAllNamespaces {\n    items {\n      metadata {\n        uid\n        name\n        namespace\n        creationTimestamp\n        resourceVersion\n        __typename\n      }\n      spec {\n        organizationRef {\n          name\n          __typename\n        }\n        userRef {\n          name\n          __typename\n        }\n        __typename\n      }\n      status {\n        organization {\n          displayName\n          type\n          __typename\n        }\n        conditions {\n          reason\n          status\n          type\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    metadata {\n      continue\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {}
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "OrganizationMembersBatch",
+      "query": "query OrganizationMembersBatch {\n  org_0: organizationMembers(orgName: \"personal-org-abcdefgh\") {\n    name\n    givenName\n    familyName\n    email\n    avatarUrl\n    type\n    __typename\n  }\n}",
+      "variables": {}
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "UserSessions",
+      "query": "query UserSessions($v1: Boolean) {\n  sessions(activeOnly: $v1) {\n    id\n    userUID\n    provider\n    ipAddress\n    fingerprintID\n    createdAt\n    lastUpdatedAt\n    userAgent {\n      browser\n      os\n      formatted\n      __typename\n    }\n    location {\n      city\n      country\n      countryCode\n      formatted\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": true
+      }
+    },
+    {
+      "source": "cloud-portal",
+      "operationName": "DeleteSession",
+      "query": "mutation DeleteSession($v1: String!) {\n  deleteSession(id: $v1)\n}",
+      "variables": {
+        "v1": "sess-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffContactGroupMemberships",
+      "query": "query StaffContactGroupMemberships($v1: Int, $v2: String) {\n  contactGroupMembershipsWithContacts(limit: $v1, cursor: $v2) {\n    continue\n    items {\n      name\n      namespace\n      contactRef {\n        name\n        namespace\n        __typename\n      }\n      contact {\n        name\n        namespace\n        email\n        givenName\n        familyName\n        displayName\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": 1000,
+        "v2": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffContactMemberships",
+      "query": "query StaffContactMemberships($v1: Int, $v2: String) {\n  contactMembershipsWithGroups(limit: $v1, cursor: $v2) {\n    continue\n    items {\n      name\n      namespace\n      creationTimestamp\n      contactGroupRef {\n        name\n        namespace\n        __typename\n      }\n      contactGroup {\n        name\n        namespace\n        displayName\n        visibility\n        status {\n          conditions {\n            type\n            status\n            reason\n            message\n            lastTransitionTime\n            observedGeneration\n            __typename\n          }\n          __typename\n        }\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": 1000,
+        "v2": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffOrganizations",
+      "query": "query StaffOrganizations($v1: Int, $v2: String, $v3: String) {\n  organizations(limit: $v1, cursor: $v2, search: $v3) {\n    items {\n      name\n      displayName\n      type\n      createdAt\n      contactInfo {\n        businessName\n        name\n        email\n        __typename\n      }\n      conditions {\n        type\n        status\n        reason\n        message\n        __typename\n      }\n      __typename\n    }\n    continueToken\n    __typename\n  }\n}",
+      "variables": {
+        "v1": 1000,
+        "v2": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "v3": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffOrganization",
+      "query": "query StaffOrganization($v1: String!, $v2: Int) {\n  organization(name: $v1) {\n    name\n    displayName\n    type\n    createdAt\n    contactInfo {\n      businessName\n      name\n      email\n      __typename\n    }\n    conditions {\n      type\n      status\n      reason\n      message\n      __typename\n    }\n    projects(limit: $v2) {\n      items {\n        name\n        __typename\n      }\n      continueToken\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1",
+        "v2": 100
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffOrgProjects",
+      "query": "query StaffOrgProjects($v1: String!, $v2: Int, $v3: String) {\n  organizationProjects(orgName: $v1, limit: $v2, cursor: $v3) {\n    items {\n      name\n      displayName\n      organizationName\n      organizationDisplayName\n      organizationBusinessName\n      hasActiveBillingAccount\n      billingAccountName\n      createdAt\n      deletionTimestamp\n      conditions {\n        type\n        status\n        reason\n        message\n        __typename\n      }\n      __typename\n    }\n    continueToken\n    __typename\n  }\n}",
+      "variables": {
+        "v1": {
+          "limit": 1000,
+          "cursor": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+          "search": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+          "organization": "org-1",
+          "orgName": "org-1",
+          "group": "g",
+          "contact": "c",
+          "userID": "u"
+        },
+        "v2": 1000,
+        "v3": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffOrgMembers",
+      "query": "query StaffOrgMembers($v1: String!) {\n  organizationMembers(orgName: $v1) {\n    name\n    givenName\n    familyName\n    email\n    roles\n    type\n    invitationState\n    expiresAt\n    createdAt\n    userName\n    avatarUrl\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffProjects",
+      "query": "query StaffProjects($v1: Int, $v2: String, $v3: String) {\n  projects(limit: $v1, cursor: $v2, search: $v3) {\n    items {\n      name\n      displayName\n      organizationName\n      organizationDisplayName\n      organizationBusinessName\n      hasActiveBillingAccount\n      billingAccountName\n      createdAt\n      deletionTimestamp\n      conditions {\n        type\n        status\n        reason\n        message\n        __typename\n      }\n      __typename\n    }\n    continueToken\n    __typename\n  }\n}",
+      "variables": {
+        "v1": 1000,
+        "v2": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "v3": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffProject",
+      "query": "query StaffProject($v1: String!) {\n  project(name: $v1) {\n    name\n    displayName\n    organizationName\n    organizationDisplayName\n    organizationBusinessName\n    hasActiveBillingAccount\n    billingAccountName\n    createdAt\n    deletionTimestamp\n    conditions {\n      type\n      status\n      reason\n      message\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffOrgQuotaBuckets",
+      "query": "query StaffOrgQuotaBuckets($v1: String!) {\n  orgQuotaBuckets(orgName: $v1) {\n    items {\n      name\n      namespace\n      resourceType\n      consumerKind\n      consumerName\n      consumerApiGroup\n      allocated\n      limit\n      available\n      displayName\n      description\n      registrationType\n      serviceOwner\n      serviceDisplayName\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffProjectQuotaBuckets",
+      "query": "query StaffProjectQuotaBuckets($v1: String!) {\n  projectQuotaBuckets(projectName: $v1) {\n    items {\n      name\n      namespace\n      resourceType\n      consumerKind\n      consumerName\n      consumerApiGroup\n      allocated\n      limit\n      available\n      displayName\n      description\n      registrationType\n      serviceOwner\n      serviceDisplayName\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffOrgQuotaGrants",
+      "query": "query StaffOrgQuotaGrants($v1: String!) {\n  orgQuotaGrants(orgName: $v1) {\n    items {\n      name\n      namespace\n      createdAt\n      autoCreated\n      allowances {\n        resourceType\n        displayName\n        serviceDisplayName\n        amount\n        __typename\n      }\n      conditions {\n        type\n        status\n        message\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffProjectQuotaGrants",
+      "query": "query StaffProjectQuotaGrants($v1: String!) {\n  projectQuotaGrants(projectName: $v1) {\n    items {\n      name\n      namespace\n      createdAt\n      autoCreated\n      allowances {\n        resourceType\n        displayName\n        serviceDisplayName\n        amount\n        __typename\n      }\n      conditions {\n        type\n        status\n        message\n        __typename\n      }\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffUserSummaries",
+      "query": "query StaffUserSummaries($v1: [String!]!) {\n  userSummaries(names: $v1) {\n    name\n    email\n    givenName\n    familyName\n    __typename\n  }\n}",
+      "variables": {
+        "v1": [
+          "user-0-abcdefghijklmnop",
+          "user-1-abcdefghijklmnop",
+          "user-2-abcdefghijklmnop",
+          "user-3-abcdefghijklmnop",
+          "user-4-abcdefghijklmnop",
+          "user-5-abcdefghijklmnop",
+          "user-6-abcdefghijklmnop",
+          "user-7-abcdefghijklmnop",
+          "user-8-abcdefghijklmnop",
+          "user-9-abcdefghijklmnop",
+          "user-10-abcdefghijklmnop",
+          "user-11-abcdefghijklmnop",
+          "user-12-abcdefghijklmnop",
+          "user-13-abcdefghijklmnop",
+          "user-14-abcdefghijklmnop",
+          "user-15-abcdefghijklmnop",
+          "user-16-abcdefghijklmnop",
+          "user-17-abcdefghijklmnop",
+          "user-18-abcdefghijklmnop",
+          "user-19-abcdefghijklmnop",
+          "user-20-abcdefghijklmnop",
+          "user-21-abcdefghijklmnop",
+          "user-22-abcdefghijklmnop",
+          "user-23-abcdefghijklmnop",
+          "user-24-abcdefghijklmnop",
+          "user-25-abcdefghijklmnop",
+          "user-26-abcdefghijklmnop",
+          "user-27-abcdefghijklmnop",
+          "user-28-abcdefghijklmnop",
+          "user-29-abcdefghijklmnop",
+          "user-30-abcdefghijklmnop",
+          "user-31-abcdefghijklmnop",
+          "user-32-abcdefghijklmnop",
+          "user-33-abcdefghijklmnop",
+          "user-34-abcdefghijklmnop",
+          "user-35-abcdefghijklmnop",
+          "user-36-abcdefghijklmnop",
+          "user-37-abcdefghijklmnop",
+          "user-38-abcdefghijklmnop",
+          "user-39-abcdefghijklmnop",
+          "user-40-abcdefghijklmnop",
+          "user-41-abcdefghijklmnop",
+          "user-42-abcdefghijklmnop",
+          "user-43-abcdefghijklmnop",
+          "user-44-abcdefghijklmnop",
+          "user-45-abcdefghijklmnop",
+          "user-46-abcdefghijklmnop",
+          "user-47-abcdefghijklmnop",
+          "user-48-abcdefghijklmnop",
+          "user-49-abcdefghijklmnop",
+          "user-50-abcdefghijklmnop",
+          "user-51-abcdefghijklmnop",
+          "user-52-abcdefghijklmnop",
+          "user-53-abcdefghijklmnop",
+          "user-54-abcdefghijklmnop",
+          "user-55-abcdefghijklmnop",
+          "user-56-abcdefghijklmnop",
+          "user-57-abcdefghijklmnop",
+          "user-58-abcdefghijklmnop",
+          "user-59-abcdefghijklmnop",
+          "user-60-abcdefghijklmnop",
+          "user-61-abcdefghijklmnop",
+          "user-62-abcdefghijklmnop",
+          "user-63-abcdefghijklmnop",
+          "user-64-abcdefghijklmnop",
+          "user-65-abcdefghijklmnop",
+          "user-66-abcdefghijklmnop",
+          "user-67-abcdefghijklmnop",
+          "user-68-abcdefghijklmnop",
+          "user-69-abcdefghijklmnop",
+          "user-70-abcdefghijklmnop",
+          "user-71-abcdefghijklmnop",
+          "user-72-abcdefghijklmnop",
+          "user-73-abcdefghijklmnop",
+          "user-74-abcdefghijklmnop",
+          "user-75-abcdefghijklmnop",
+          "user-76-abcdefghijklmnop",
+          "user-77-abcdefghijklmnop",
+          "user-78-abcdefghijklmnop",
+          "user-79-abcdefghijklmnop",
+          "user-80-abcdefghijklmnop",
+          "user-81-abcdefghijklmnop",
+          "user-82-abcdefghijklmnop",
+          "user-83-abcdefghijklmnop",
+          "user-84-abcdefghijklmnop",
+          "user-85-abcdefghijklmnop",
+          "user-86-abcdefghijklmnop",
+          "user-87-abcdefghijklmnop",
+          "user-88-abcdefghijklmnop",
+          "user-89-abcdefghijklmnop",
+          "user-90-abcdefghijklmnop",
+          "user-91-abcdefghijklmnop",
+          "user-92-abcdefghijklmnop",
+          "user-93-abcdefghijklmnop",
+          "user-94-abcdefghijklmnop",
+          "user-95-abcdefghijklmnop",
+          "user-96-abcdefghijklmnop",
+          "user-97-abcdefghijklmnop",
+          "user-98-abcdefghijklmnop",
+          "user-99-abcdefghijklmnop"
+        ]
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffServiceConsumers",
+      "query": "query StaffServiceConsumers($v1: ID!, $v2: [String!]) {\n  serviceConsumers(producerProject: $v1, serviceNames: $v2) {\n    name\n    serviceName\n    phase\n    approvalDecision\n    approvalMessage\n    requestedAt\n    consumerProject {\n      name\n      displayName\n      organizationName\n      organizationDisplayName\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1",
+        "v2": ["svc-a", "svc-b"]
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffUserSessions",
+      "query": "query StaffUserSessions($v1: ID) {\n  sessions(userID: $v1) {\n    id\n    userUID\n    provider\n    ipAddress\n    fingerprintID\n    createdAt\n    lastUpdatedAt\n    userAgent {\n      browser\n      os\n      formatted\n      __typename\n    }\n    location {\n      city\n      country\n      countryCode\n      formatted\n      __typename\n    }\n    __typename\n  }\n}",
+      "variables": {
+        "v1": "name-1"
+      }
+    },
+    {
+      "source": "staff-portal",
+      "operationName": "StaffUsers",
+      "query": "query StaffUsers($v1: Int, $v2: String, $v3: String, $v4: String) {\n  users(limit: $v1, cursor: $v2, search: $v3, platformAccess: $v4) {\n    items {\n      name\n      email\n      givenName\n      familyName\n      createdAt\n      avatarUrl\n      lastLoginProvider\n      platformAccess\n      fraudDecision\n      fraudEvaluatedAt\n      __typename\n    }\n    continueToken\n    __typename\n  }\n}",
+      "variables": {
+        "v1": 1000,
+        "v2": "cccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccccc",
+        "v3": "ssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssssss",
+        "v4": null
+      }
+    }
+  ]
+}
