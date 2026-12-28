@@ -524,8 +524,10 @@ export const additionalTypeDefs = /* GraphQL */ `
     userIdentities(userID: String!): [UserIdentity!]!
     """
     Lists all organizations the caller can access. When \`search\` is set, matches
-    substring against name, displayName, company, and contact fields (walks
-    upstream pages until \`limit\` matches).
+    substring against name, displayName, company, and contact fields. One
+    search page reads a bounded number of organizations, so it can return
+    fewer than \`limit\` matches, or none, while continueToken is set. The
+    search is complete only when continueToken is null.
     """
     organizations(limit: Int, cursor: String, search: String): OrganizationList!
     "Returns a single organization by name."
