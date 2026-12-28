@@ -256,11 +256,6 @@ describe('Query.sessions', () => {
     })
   })
 
-  it('still returns [] on a 400 when recentOnly is not set', async () => {
-    fetchSpy.mockResolvedValueOnce(new Response('bad', { status: 400 }))
-    expect(await callSessions()).toEqual([])
-  })
-
   it('reads headers from the yoga-style context.request.headers shape', async () => {
     fetchSpy.mockResolvedValueOnce(jsonResponse({ items: [] }))
     await (additionalResolvers.Query!.sessions as SessionsResolver)(
@@ -367,14 +362,21 @@ describe('Query.sessions', () => {
     expect(session.expiresAt).toBeNull()
   })
 
-  it('returns an empty list on non-2xx responses', async () => {
-    fetchSpy.mockResolvedValueOnce(new Response('boom', { status: 500 }))
-    expect(await callSessions()).toEqual([])
-  })
+  it.each([401, 403, 500])(
+    'throws SESSIONS_LIST_FAILED with the status when the default list gets a %i',
+    async (status) => {
+      fetchSpy.mockResolvedValueOnce(new Response('boom', { status }))
+      await expect(callSessions()).rejects.toMatchObject({
+        extensions: { code: 'SESSIONS_LIST_FAILED', status },
+      })
+    }
+  )
 
-  it('returns an empty list when fetch throws', async () => {
+  it('throws SESSIONS_LIST_FAILED when the default list fetch throws', async () => {
     fetchSpy.mockRejectedValueOnce(new Error('network down'))
-    expect(await callSessions()).toEqual([])
+    await expect(callSessions()).rejects.toMatchObject({
+      extensions: { code: 'SESSIONS_LIST_FAILED' },
+    })
   })
 
   it('rethrows an upstream timeout instead of returning an empty list', async () => {
@@ -849,20 +851,6 @@ describe('Query.serviceConsumers', () => {
       'Acme Corp',
     ])
   })
-
-  it('returns an empty list when the consumer list fetch fails', async () => {
-    fetchSpy = routedFetch({ consumers: new Response('boom', { status: 500 }) })
-    vi.stubGlobal('fetch', fetchSpy)
-
-    expect(await callServiceConsumers({ producerProject: 'p' })).toEqual([])
-  })
-
-  it('returns an empty list when fetch throws', async () => {
-    fetchSpy = vi.fn().mockRejectedValue(new Error('network down'))
-    vi.stubGlobal('fetch', fetchSpy)
-
-    expect(await callServiceConsumers({ producerProject: 'p' })).toEqual([])
-  })
 })
 
 describe('Query.organizations', () => {
@@ -1203,7 +1191,7 @@ describe('request-scoped loaders', () => {
     )
     const context = ctx()
 
-    const results = Promise.all([
+    const results = Promise.allSettled([
       callOrganization(context, 'acme'),
       callOrganization(context, 'acme'),
     ])
@@ -1211,11 +1199,12 @@ describe('request-scoped loaders', () => {
     expect(fetchSpy).toHaveBeenCalledTimes(1)
 
     release(new Response('forbidden', { status: 403 }))
-    expect(await results).toEqual([null, null])
+    const refused = { extensions: { code: 'UPSTREAM_ERROR', status: 403 } }
+    expect(await results).toMatchObject([{ reason: refused }, { reason: refused }])
 
     // The recorded outcome stands for the request: a later alias reuses the
     // failure instead of hammering an upstream that just refused it.
-    await callOrganization(context, 'acme')
+    await expect(callOrganization(context, 'acme')).rejects.toMatchObject(refused)
     expect(fetchSpy).toHaveBeenCalledTimes(1)
   })
 
@@ -2213,22 +2202,6 @@ describe('Query.orgQuotaBuckets', () => {
     expect(result.items[0].displayName).toBe('Instances')
     expect(result.items[0].serviceDisplayName).toBe('Compute')
   })
-
-  it('returns empty list when buckets fetch fails', async () => {
-    fetchSpy.mockImplementation((url: string) => {
-      if (url.includes('allowancebuckets'))
-        return Promise.resolve(new Response('{}', { status: 403 }))
-      return Promise.resolve(jsonResponse({ items: [] }))
-    })
-    const result = (await call('acme')) as { items: unknown[] }
-    expect(result.items).toEqual([])
-  })
-
-  it('returns empty list on network error', async () => {
-    fetchSpy.mockRejectedValue(new Error('network'))
-    const result = (await call('acme')) as { items: unknown[] }
-    expect(result.items).toEqual([])
-  })
 })
 
 describe('Query.projectQuotaBuckets', () => {
@@ -2240,7 +2213,7 @@ describe('Query.projectQuotaBuckets', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('fetches from project control plane', async () => {
-    fetchSpy.mockResolvedValue(jsonResponse({ items: [] }))
+    fetchSpy.mockImplementation(async () => jsonResponse({ items: [] }))
     const result = (await (
       additionalResolvers.Query!.projectQuotaBuckets as (
         r: null,
@@ -2327,16 +2300,6 @@ describe('Query.orgQuotaGrants', () => {
     const result = (await call('acme')) as { items: { autoCreated: boolean }[] }
     expect(result.items[0].autoCreated).toBe(true)
   })
-
-  it('returns empty list when grants fetch fails', async () => {
-    fetchSpy.mockImplementation((url: string) => {
-      if (url.includes('resourcegrants'))
-        return Promise.resolve(new Response('{}', { status: 500 }))
-      return Promise.resolve(jsonResponse({ items: [] }))
-    })
-    const result = (await call('acme')) as { items: unknown[] }
-    expect(result.items).toEqual([])
-  })
 })
 
 describe('Query.projectQuotaGrants', () => {
@@ -2348,7 +2311,7 @@ describe('Query.projectQuotaGrants', () => {
   afterEach(() => vi.unstubAllGlobals())
 
   it('fetches from project control plane', async () => {
-    fetchSpy.mockResolvedValue(jsonResponse({ items: [] }))
+    fetchSpy.mockImplementation(async () => jsonResponse({ items: [] }))
     const result = (await (
       additionalResolvers.Query!.projectQuotaGrants as (
         r: null,
@@ -2614,7 +2577,9 @@ describe('Query.contactGroupMembershipsWithContacts', () => {
           })
         )
       }
-      return Promise.resolve(jsonResponse({ metadata: { name: 'c1', namespace: 'organization-acme' }, spec: {} }))
+      return Promise.resolve(
+        jsonResponse({ metadata: { name: 'c1', namespace: 'organization-acme' }, spec: {} })
+      )
     })
     const result = (await call()) as { items: Array<{ name: string; namespace: string }> }
     expect(result.items[0]).toMatchObject({ name: 'm1', namespace: 'default' })
@@ -2662,7 +2627,9 @@ describe('Query.contactMembershipsWithGroups', () => {
           })
         )
       }
-      return Promise.resolve(jsonResponse({ metadata: { name: 'g1', namespace: 'milo-system' }, spec: {} }))
+      return Promise.resolve(
+        jsonResponse({ metadata: { name: 'g1', namespace: 'milo-system' }, spec: {} })
+      )
     })
     const result = (await (
       additionalResolvers.Query!.contactMembershipsWithGroups as (

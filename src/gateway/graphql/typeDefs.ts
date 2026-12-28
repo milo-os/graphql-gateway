@@ -448,7 +448,8 @@ export const additionalTypeDefs = /* GraphQL */ `
 
     Authorization uses the caller's bearer token for both the consumer list
     (in the producer project's control plane) and the per-project lookups (at
-    the core resourcemanager API). A list failure returns an empty list; a
+    the core resourcemanager API). A list failure fails the query with
+    UPSTREAM_ERROR, carrying the upstream HTTP status in the error extensions; a
     per-project lookup failure degrades that row to the raw project name.
 
     serviceNames, when given, keeps only consumers whose spec.serviceRef.name
@@ -463,7 +464,11 @@ export const additionalTypeDefs = /* GraphQL */ `
     forwarded to milo with a status.userUID field selector. milo authorizes
     the cross-user lookup via SubjectAccessReview against
     iam.miloapis.com/users/<userID> — callers without that permission get
-    an empty list (the underlying 403 is logged).
+    an error with status 403.
+
+    A failed upstream list fails the query with SESSIONS_LIST_FAILED, carrying
+    the upstream HTTP status in the error extensions when there is one (an
+    older milo answers 400 for a selector it does not know).
 
     When activeOnly is true, the request adds a status.active=true field
     selector so milo returns only live sessions (not expired, not idle).
@@ -474,11 +479,7 @@ export const additionalTypeDefs = /* GraphQL */ `
     selector so only sessions inside the identity provider's recent window
     are returned (14 days by default, measured from the session's creation
     date). It combines with userID and activeOnly. The default (false)
-    applies no recency filter. Unlike the other modes, a failed upstream
-    list with recentOnly is not hidden as an empty list: the query fails
-    with SESSIONS_LIST_FAILED, carrying the upstream HTTP status in the
-    error extensions when there is one (an older milo answers 400 for the
-    unknown selector).
+    applies no recency filter.
     """
     sessions(
       userID: ID
@@ -517,7 +518,7 @@ export const additionalTypeDefs = /* GraphQL */ `
     status.platformAccess. Paginate with \`limit\` / \`cursor\`.
     """
     users(limit: Int, cursor: String, search: String, platformAccess: String): UserList!
-    "Returns the full User resource for the authenticated caller (id='me') or by explicit ID."
+    "Returns the full User resource for the authenticated caller (id='me') or by explicit ID. Null only when the user does not exist."
     me: User
     user(id: String!): User
     "Lists UserIdentity resources scoped to the given user."
@@ -528,7 +529,7 @@ export const additionalTypeDefs = /* GraphQL */ `
     upstream pages until \`limit\` matches).
     """
     organizations(limit: Int, cursor: String, search: String): OrganizationList!
-    "Returns a single organization by name."
+    "Returns a single organization by name. Null only when it does not exist."
     organization(name: String!): Organization
     "Lists projects in an organization via its control plane."
     organizationProjects(orgName: String!, limit: Int, cursor: String): ProjectList!
@@ -536,7 +537,7 @@ export const additionalTypeDefs = /* GraphQL */ `
     organizationMembers(orgName: String!): [OrgMember!]!
     "Lists all projects the caller can access."
     projects(limit: Int, cursor: String, search: String): ProjectList!
-    "Returns a single project by name."
+    "Returns a single project by name. Null only when it does not exist."
     project(name: String!): Project
     "Enriched quota buckets for an org — joins AllowanceBuckets with ResourceRegistrations server-side."
     orgQuotaBuckets(orgName: String!): QuotaBucketList!

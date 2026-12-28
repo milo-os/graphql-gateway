@@ -164,16 +164,19 @@ export const usersResolvers = {
         const r = await getOriginalFetch()(userURL('me'), {
           headers: { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' },
         })
-        if (!r.ok) {
+        if (r.status === 404) {
           discardBody(r)
-          log.warn('milo user me fetch failed', { status: r.status })
           return null
+        }
+        if (!r.ok) {
+          log.warn('milo user me fetch failed', { status: r.status })
+          failedPage(r, userURL('me'))
         }
         return mapUser((await r.json()) as UpstreamUser)
       } catch (error) {
         rethrowGraphQLError(error)
         log.error('me resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return null
+        throw upstreamFailure(error, 'me')
       }
     },
 
@@ -183,16 +186,19 @@ export const usersResolvers = {
         const r = await getOriginalFetch()(userURL(args.id), {
           headers: { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' },
         })
-        if (!r.ok) {
+        if (r.status === 404) {
           discardBody(r)
-          log.warn('milo user fetch failed', { id: args.id, status: r.status })
           return null
+        }
+        if (!r.ok) {
+          log.warn('milo user fetch failed', { id: args.id, status: r.status })
+          failedPage(r, userURL(args.id))
         }
         return mapUser((await r.json()) as UpstreamUser)
       } catch (error) {
         rethrowGraphQLError(error)
         log.error('user resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return null
+        throw upstreamFailure(error, 'user')
       }
     },
 
@@ -319,16 +325,15 @@ export const usersResolvers = {
           headers: { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' },
         })
         if (!r.ok) {
-          discardBody(r)
           log.warn('milo userIdentities fetch failed', { userID: args.userID, status: r.status })
-          return []
+          failedPage(r, userIdentitiesURL(args.userID))
         }
         const body = (await r.json()) as UpstreamUserIdentityList
         return (body.items ?? []).map(mapUserIdentity)
       } catch (error) {
         rethrowGraphQLError(error)
         log.error('userIdentities resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return []
+        throw upstreamFailure(error, 'userIdentities')
       }
     },
   },
