@@ -264,8 +264,21 @@ const ORG_SEARCH_PAGE_SIZE = 100
 const ORG_SEARCH_MAX_PAGES = 20
 
 /**
+ * A search cursor is an upstream continue token, or `<name>:<token>` when a page
+ * filled partway through an upstream page: re-read that page (an empty token is
+ * the first one) and carry on after `name`. Neither part can contain a colon.
+ */
+function parseSearchCursor(cursor: string | undefined): { after: string; token?: string } {
+  if (!cursor?.includes(':')) return { after: '', token: cursor }
+  const [after, token] = cursor.split(':', 2)
+  return { after, token: token || undefined }
+}
+
+/**
  * Substring search across name / displayName / company / contact.
  * Walks upstream pages until `limit` matches or the page budget is exhausted.
+ * Either way continueToken is null only when there is nothing left to search,
+ * so a page can hold fewer matches than `limit`, or none, and still have a token.
  */
 async function searchOrganizations(
   args: { limit?: number; cursor?: string; search: string },
@@ -273,37 +286,31 @@ async function searchOrganizations(
 ): Promise<{ items: MappedOrganization[]; continueToken: string | null }> {
   const limit = args.limit ?? 50
   const matches: MappedOrganization[] = []
-  let cursor = args.cursor
-  let nextContinue: string | null = null
+  let { after, token } = parseSearchCursor(args.cursor)
 
   for (let page = 0; page < ORG_SEARCH_MAX_PAGES && matches.length < limit; page++) {
-    const url = organizationsURL({ limit: ORG_SEARCH_PAGE_SIZE, cursor })
+    const url = organizationsURL({ limit: ORG_SEARCH_PAGE_SIZE, cursor: token })
     const r = await getOriginalFetch()(url, { headers })
     if (!r.ok) {
       log.warn('milo organizations search fetch failed', { status: r.status, url })
       failedPage(r, url)
     }
     const body = (await r.json()) as UpstreamOrganizationList
-    for (const raw of body.items ?? []) {
-      const org = mapOrganization(raw)
-      if (!organizationMatchesSearch(org, args.search)) continue
-      matches.push(org)
-      if (matches.length >= limit) break
+    // Upstream lists in name order, so this holds even if `after` was deleted.
+    const found = (body.items ?? [])
+      .map(mapOrganization)
+      .filter((org) => org.name > after && organizationMatchesSearch(org, args.search))
+    const room = limit - matches.length
+    matches.push(...found.slice(0, room))
+    if (found.length > room) {
+      return { items: matches, continueToken: `${matches[limit - 1].name}:${token ?? ''}` }
     }
-    cursor = body.metadata?.continue ?? undefined
-    nextContinue = cursor ?? null
-    if (!cursor) {
-      nextContinue = null
-      break
-    }
+    after = ''
+    token = body.metadata?.continue || undefined
+    if (!token) break
   }
 
-  return {
-    items: matches.slice(0, limit),
-    // Only expose a continue token when we filled the page and more upstream
-    // data may still exist — callers can pass it back to resume the walk.
-    continueToken: matches.length >= limit ? nextContinue : null,
-  }
+  return { items: matches, continueToken: token ?? null }
 }
 
 function orgProjectsURL(orgName: string, params: { limit?: number; cursor?: string } = {}) {
