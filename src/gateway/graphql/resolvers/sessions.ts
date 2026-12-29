@@ -96,8 +96,8 @@ function upstreamHeaders(context: ResolverContext): Record<string, string> {
 }
 
 /**
- * Lists sessions from milo. Returns null on a non-OK response so each caller
- * decides whether that means an empty list or an error.
+ * Lists sessions from milo. Returns the status on a non-OK response so each
+ * caller reports the failure its own way.
  *
  * Uses getOriginalFetch() so no client cert is presented. milo's
  * user-scoped path needs to authenticate the *end user* via bearer token;
@@ -256,17 +256,13 @@ export const sessionsResolvers = {
           recentOnly: args.recentOnly,
         })
         if ('items' in result) return result.items.map(enrichSession)
-        // The recent list backs a page that needs an error state; an older
-        // milo answers 400 for the unknown selector, so do not hide it as [].
-        if (args.recentOnly) throw sessionsListFailed(result.status)
-        return []
+        throw sessionsListFailed(result.status)
       } catch (error) {
         rethrowGraphQLError(error)
         log.error('Sessions resolver failed', {
           error: error instanceof Error ? error.message : String(error),
         })
-        if (args.recentOnly) throw sessionsListFailed()
-        return []
+        throw sessionsListFailed()
       }
     },
   },

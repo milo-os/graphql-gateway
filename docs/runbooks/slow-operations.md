@@ -73,8 +73,12 @@ a slow apiserver:
 sum by (resource) (rate(graphql_gateway_local_fetch_duration_seconds_count{status="timeout"}[10m]))
 ```
 
-A paginated list page that fails for any other reason also surfaces as an
-error rather than an empty page. The codes a client can branch on:
+A list or single-item read that fails for any other reason also surfaces as an
+error rather than an empty list or null. A single item is null only when it
+does not exist. Two reads still return what they could read:
+`organizationMembers` and `userSummaries`. The `sessions` query reports its
+failures as `SESSIONS_LIST_FAILED`, with the same `extensions.status`. The
+codes a client can branch on:
 
 | `extensions.code`  | Meaning                                                               | Client recovery                    |
 | ------------------ | --------------------------------------------------------------------- | ---------------------------------- |

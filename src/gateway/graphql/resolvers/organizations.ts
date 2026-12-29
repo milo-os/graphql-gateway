@@ -8,6 +8,7 @@ import {
   getHeader,
   rethrowGraphQLError,
   failedPage,
+  failedRead,
   enrichmentFailure,
   enrichmentFailureFromStatus,
   upstreamFailure,
@@ -559,6 +560,13 @@ async function fetchOrgMembers(
   }
 }
 
+/** The loaded item, or null when it does not exist. Any other failure throws. */
+function existingOrNull<T>({ value, status, error }: LoaderResult<T>, url: string): T | null {
+  if (error !== undefined) throw error
+  if (status !== null && status !== 404) failedRead(status, url)
+  return value
+}
+
 export const organizationsResolvers = {
   Organization: {
     members: (parent: { name: string }, _args: unknown, context: ResolverContext) =>
@@ -643,15 +651,14 @@ export const organizationsResolvers = {
 
     organization: async (_root: unknown, args: { name: string }, context: ResolverContext) => {
       try {
-        const { value, error } = await getRequestLoaders(context).organization(args.name)
-        if (error !== undefined) throw error
-        return value
+        const loaded = await getRequestLoaders(context).organization(args.name)
+        return existingOrNull(loaded, organizationsURL({ name: args.name }))
       } catch (error) {
         rethrowGraphQLError(error)
         log.error('organization resolver failed', {
           error: error instanceof Error ? error.message : String(error),
         })
-        return null
+        throw upstreamFailure(error, 'organization')
       }
     },
 
@@ -699,8 +706,7 @@ export const organizationsResolvers = {
     project: async (_root: unknown, args: { name: string }, context: ResolverContext) => {
       const loaders = getRequestLoaders(context)
       try {
-        const { value: project, error } = await loaders.project(args.name)
-        if (error !== undefined) throw error
+        const project = existingOrNull(await loaders.project(args.name), projectURL(args.name))
         if (!project) return null
         const [enriched] = await enrichProjects([project], loaders)
         return enriched
@@ -709,7 +715,7 @@ export const organizationsResolvers = {
         log.error('project resolver failed', {
           error: error instanceof Error ? error.message : String(error),
         })
-        return null
+        throw upstreamFailure(error, 'project')
       }
     },
 
@@ -731,13 +737,12 @@ export const organizationsResolvers = {
         const url = serviceConsumersURL(args.producerProject)
         const response = await fetchFn(url, { headers })
         if (!response.ok) {
-          discardBody(response)
           log.warn('milo serviceConsumers fetch failed', {
             status: response.status,
             url,
             hasAuthorization: !!authorization,
           })
-          return []
+          failedPage(response, url)
         }
 
         const body = (await response.json()) as UpstreamServiceConsumerList
@@ -787,7 +792,7 @@ export const organizationsResolvers = {
         log.error('ServiceConsumers resolver failed', {
           error: error instanceof Error ? error.message : String(error),
         })
-        return []
+        throw upstreamFailure(error, 'serviceConsumers')
       }
     },
   },

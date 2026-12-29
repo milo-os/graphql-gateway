@@ -22,13 +22,12 @@ export function getHeader(context: ResolverContext, name: string): string {
 }
 
 /**
- * Paginated list resolvers surface a failed page as a typed GraphQLError
- * (see failedPage and upstreamFailure); best-effort, non-paginated resolvers
- * still catch everything and degrade to an empty result so one bad upstream
- * call does not fail the whole operation. Either way a typed GraphQLError
- * already carries a code the client can act on, so it must reach the
- * response instead of being logged and swallowed. Call this first in every
- * top-level catch block.
+ * A read that fails reaches the client as a typed GraphQLError (see failedPage,
+ * failedRead and upstreamFailure), never as an empty result. The exceptions are
+ * organizationMembers and userSummaries, which still degrade to what they could
+ * read. A typed GraphQLError already carries a code the client can act on, so
+ * it must reach the response instead of being logged and swallowed. Call this
+ * first in every top-level catch block.
  */
 export function rethrowGraphQLError(error: unknown): void {
   if (error instanceof GraphQLError) throw error
@@ -44,7 +43,7 @@ const hadContinueToken = (url: string): boolean => {
   }
 }
 
-/** A list page that could not be fetched. Carries a code the client can branch on. */
+/** A read that could not be completed. Carries a code the client can branch on. */
 export class UpstreamError extends GraphQLError {
   constructor(
     message: string,
@@ -79,15 +78,21 @@ export function failedPage(response: Response, url: string): never {
       path,
     })
   }
-  throw new UpstreamError(`Upstream request to ${path} failed with ${response.status}`, {
+  failedRead(response.status, url)
+}
+
+/** Throws UPSTREAM_ERROR for a non-OK status whose response is already discarded. */
+export function failedRead(status: number, url: string): never {
+  const path = pathOf(url)
+  throw new UpstreamError(`Upstream request to ${path} failed with ${status}`, {
     code: 'UPSTREAM_ERROR',
-    status: response.status,
+    status,
     path,
   })
 }
 
 /**
- * Wraps an unexpected error from a page fetch (network, parse) as
+ * Wraps an unexpected error from a read (network, parse) as
  * UPSTREAM_ERROR. The cause is kept as originalError for error tracking but
  * its text is not repeated to the client, because it can carry internal
  * addresses.

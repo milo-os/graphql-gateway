@@ -1,6 +1,13 @@
 import { getOriginalFetch, getK8sServer } from '@/gateway/auth'
 import { log } from '@/shared/utils'
-import { type ResolverContext, discardBody, getHeader, rethrowGraphQLError } from './common'
+import {
+  type ResolverContext,
+  discardBody,
+  failedPage,
+  getHeader,
+  rethrowGraphQLError,
+  upstreamFailure,
+} from './common'
 
 interface UpstreamAllowanceBucket {
   metadata?: { name?: string; namespace?: string }
@@ -227,114 +234,88 @@ function mapQuotaGrants(
   })
 }
 
+/**
+ * Registrations only supply display names and filter out feature flags, so a
+ * failed read (a timeout included) leaves the quotas listed under fallback names.
+ */
+async function fetchRegistrations(
+  headers: Record<string, string>
+): Promise<UpstreamResourceRegistrationList> {
+  try {
+    const response = await getOriginalFetch()(resourceRegistrationsURL(), { headers })
+    if (response.ok) return (await response.json()) as UpstreamResourceRegistrationList
+    discardBody(response)
+    log.warn('milo resourceRegistrations fetch failed', { status: response.status })
+  } catch (error) {
+    log.warn('milo resourceRegistrations fetch threw', {
+      error: error instanceof Error ? error.message : String(error),
+    })
+  }
+  return { items: [] }
+}
+
+/** Lists quota objects at `url`, joined with their registrations. Throws when the list fails. */
+async function fetchQuotaItems<TList, TItem>(
+  context: ResolverContext,
+  field: string,
+  url: string,
+  map: (list: TList, registrations: ReturnType<typeof buildRegistrationMap>) => TItem[]
+): Promise<{ items: TItem[] }> {
+  const authorization = getHeader(context, 'authorization')
+  const headers = {
+    ...(authorization ? { Authorization: authorization } : {}),
+    Accept: 'application/json',
+  }
+  try {
+    const [response, registrations] = await Promise.all([
+      getOriginalFetch()(url, { headers }),
+      fetchRegistrations(headers),
+    ])
+    if (!response.ok) {
+      log.warn(`milo ${field} fetch failed`, { status: response.status, url })
+      failedPage(response, url)
+    }
+    return { items: map((await response.json()) as TList, buildRegistrationMap(registrations)) }
+  } catch (error) {
+    rethrowGraphQLError(error)
+    log.error(`${field} resolver failed`, {
+      error: error instanceof Error ? error.message : String(error),
+    })
+    throw upstreamFailure(error, field)
+  }
+}
+
 export const quotaResolvers = {
   Query: {
-    orgQuotaBuckets: async (_root: unknown, args: { orgName: string }, context: ResolverContext) => {
-      const authorization = getHeader(context, 'authorization')
-      const headers = { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' }
-      const fetchFn = getOriginalFetch()
-      try {
-        const [bucketsRes, regsRes] = await Promise.all([
-          fetchFn(orgQuotaBucketsURL(args.orgName), { headers }),
-          fetchFn(resourceRegistrationsURL(), { headers }),
-        ])
-        const buckets: UpstreamAllowanceBucketList = bucketsRes.ok ? (await bucketsRes.json()) as UpstreamAllowanceBucketList : { items: [] }
-        const regsBody: UpstreamResourceRegistrationList = regsRes.ok ? (await regsRes.json()) as UpstreamResourceRegistrationList : { items: [] }
-        if (!bucketsRes.ok) {
-          discardBody(bucketsRes)
-          log.warn('milo orgQuotaBuckets fetch failed', { orgName: args.orgName, status: bucketsRes.status })
-        }
-        if (!regsRes.ok) {
-          discardBody(regsRes)
-          log.warn('milo resourceRegistrations fetch failed', { status: regsRes.status })
-        }
-        return { items: mapQuotaBuckets(buckets, buildRegistrationMap(regsBody)) }
-      } catch (error) {
-        rethrowGraphQLError(error)
-        log.error('orgQuotaBuckets resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return { items: [] }
-      }
-    },
+    orgQuotaBuckets: (_root: unknown, args: { orgName: string }, context: ResolverContext) =>
+      fetchQuotaItems(
+        context,
+        'orgQuotaBuckets',
+        orgQuotaBucketsURL(args.orgName),
+        mapQuotaBuckets
+      ),
 
-    projectQuotaBuckets: async (_root: unknown, args: { projectName: string }, context: ResolverContext) => {
-      const authorization = getHeader(context, 'authorization')
-      const headers = { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' }
-      const fetchFn = getOriginalFetch()
-      try {
-        const [bucketsRes, regsRes] = await Promise.all([
-          fetchFn(projectQuotaBucketsURL(args.projectName), { headers }),
-          fetchFn(resourceRegistrationsURL(), { headers }),
-        ])
-        const buckets: UpstreamAllowanceBucketList = bucketsRes.ok ? (await bucketsRes.json()) as UpstreamAllowanceBucketList : { items: [] }
-        const regsBody: UpstreamResourceRegistrationList = regsRes.ok ? (await regsRes.json()) as UpstreamResourceRegistrationList : { items: [] }
-        if (!bucketsRes.ok) {
-          discardBody(bucketsRes)
-          log.warn('milo projectQuotaBuckets fetch failed', { projectName: args.projectName, status: bucketsRes.status })
-        }
-        if (!regsRes.ok) {
-          discardBody(regsRes)
-          log.warn('milo resourceRegistrations fetch failed', { status: regsRes.status })
-        }
-        return { items: mapQuotaBuckets(buckets, buildRegistrationMap(regsBody)) }
-      } catch (error) {
-        rethrowGraphQLError(error)
-        log.error('projectQuotaBuckets resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return { items: [] }
-      }
-    },
+    projectQuotaBuckets: (
+      _root: unknown,
+      args: { projectName: string },
+      context: ResolverContext
+    ) =>
+      fetchQuotaItems(
+        context,
+        'projectQuotaBuckets',
+        projectQuotaBucketsURL(args.projectName),
+        mapQuotaBuckets
+      ),
 
-    orgQuotaGrants: async (_root: unknown, args: { orgName: string }, context: ResolverContext) => {
-      const authorization = getHeader(context, 'authorization')
-      const headers = { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' }
-      const fetchFn = getOriginalFetch()
-      try {
-        const [grantsRes, regsRes] = await Promise.all([
-          fetchFn(orgQuotaGrantsURL(args.orgName), { headers }),
-          fetchFn(resourceRegistrationsURL(), { headers }),
-        ])
-        const grants: UpstreamResourceGrantList = grantsRes.ok ? (await grantsRes.json()) as UpstreamResourceGrantList : { items: [] }
-        const regsBody: UpstreamResourceRegistrationList = regsRes.ok ? (await regsRes.json()) as UpstreamResourceRegistrationList : { items: [] }
-        if (!grantsRes.ok) {
-          discardBody(grantsRes)
-          log.warn('milo orgQuotaGrants fetch failed', { orgName: args.orgName, status: grantsRes.status })
-        }
-        if (!regsRes.ok) {
-          discardBody(regsRes)
-          log.warn('milo resourceRegistrations fetch failed', { status: regsRes.status })
-        }
-        return { items: mapQuotaGrants(grants, buildRegistrationMap(regsBody)) }
-      } catch (error) {
-        rethrowGraphQLError(error)
-        log.error('orgQuotaGrants resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return { items: [] }
-      }
-    },
+    orgQuotaGrants: (_root: unknown, args: { orgName: string }, context: ResolverContext) =>
+      fetchQuotaItems(context, 'orgQuotaGrants', orgQuotaGrantsURL(args.orgName), mapQuotaGrants),
 
-    projectQuotaGrants: async (_root: unknown, args: { projectName: string }, context: ResolverContext) => {
-      const authorization = getHeader(context, 'authorization')
-      const headers = { ...(authorization ? { Authorization: authorization } : {}), Accept: 'application/json' }
-      const fetchFn = getOriginalFetch()
-      try {
-        const [grantsRes, regsRes] = await Promise.all([
-          fetchFn(projectQuotaGrantsURL(args.projectName), { headers }),
-          fetchFn(resourceRegistrationsURL(), { headers }),
-        ])
-        const grants: UpstreamResourceGrantList = grantsRes.ok ? (await grantsRes.json()) as UpstreamResourceGrantList : { items: [] }
-        const regsBody: UpstreamResourceRegistrationList = regsRes.ok ? (await regsRes.json()) as UpstreamResourceRegistrationList : { items: [] }
-        if (!grantsRes.ok) {
-          discardBody(grantsRes)
-          log.warn('milo projectQuotaGrants fetch failed', { projectName: args.projectName, status: grantsRes.status })
-        }
-        if (!regsRes.ok) {
-          discardBody(regsRes)
-          log.warn('milo resourceRegistrations fetch failed', { status: regsRes.status })
-        }
-        return { items: mapQuotaGrants(grants, buildRegistrationMap(regsBody)) }
-      } catch (error) {
-        rethrowGraphQLError(error)
-        log.error('projectQuotaGrants resolver failed', { error: error instanceof Error ? error.message : String(error) })
-        return { items: [] }
-      }
-    },
+    projectQuotaGrants: (_root: unknown, args: { projectName: string }, context: ResolverContext) =>
+      fetchQuotaItems(
+        context,
+        'projectQuotaGrants',
+        projectQuotaGrantsURL(args.projectName),
+        mapQuotaGrants
+      ),
   },
 }
