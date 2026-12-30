@@ -327,20 +327,39 @@ function orgProjectsURL(orgName: string, params: { limit?: number; cursor?: stri
   return qs ? `${base}?${qs}` : base
 }
 
-function orgMembershipsURL(orgName: string) {
-  const server = getK8sServer()
+function orgMembershipsPath(orgName: string) {
   return (
-    `${server}/apis/resourcemanager.miloapis.com/v1alpha1` +
+    `/apis/resourcemanager.miloapis.com/v1alpha1` +
     `/namespaces/organization-${encodeURIComponent(orgName)}/organizationmemberships`
   )
 }
 
-function orgInvitationsURL(orgName: string) {
-  const server = getK8sServer()
+function orgInvitationsPath(orgName: string) {
   return (
-    `${server}/apis/iam.miloapis.com/v1alpha1` +
+    `/apis/iam.miloapis.com/v1alpha1` +
     `/namespaces/organization-${encodeURIComponent(orgName)}/userinvitations`
   )
+}
+
+/**
+ * Reads a list in the organization's namespace. The organization's people may
+ * only read it through the organization's control plane, and staff only on the
+ * platform, so a caller the organization refuses is tried on the platform.
+ */
+async function fetchFromOrgNamespace(
+  orgName: string,
+  path: string,
+  headers: Record<string, string>
+): Promise<Response> {
+  const server = getK8sServer()
+  const fetchFn = getOriginalFetch()
+  const controlPlane =
+    `${server}/apis/resourcemanager.miloapis.com/v1alpha1` +
+    `/organizations/${encodeURIComponent(orgName)}/control-plane`
+  const response = await fetchFn(`${controlPlane}${path}`, { headers })
+  if (response.status !== 403) return response
+  discardBody(response)
+  return fetchFn(`${server}${path}`, { headers })
 }
 
 function projectsListURL(params: { limit?: number; cursor?: string; search?: string } = {}) {
@@ -495,11 +514,10 @@ async function fetchOrgMembers(
     ...(authorization ? { Authorization: authorization } : {}),
     Accept: 'application/json',
   }
-  const fetchFn = getOriginalFetch()
   try {
     const [membershipsRes, invitationsRes] = await Promise.all([
-      fetchFn(orgMembershipsURL(orgName), { headers }),
-      fetchFn(orgInvitationsURL(orgName), { headers }),
+      fetchFromOrgNamespace(orgName, orgMembershipsPath(orgName), headers),
+      fetchFromOrgNamespace(orgName, orgInvitationsPath(orgName), headers),
     ])
 
     const result: OrgMemberResult[] = []
