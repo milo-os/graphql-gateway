@@ -1466,6 +1466,63 @@ describe('Query.organizationMembers', () => {
     ])
   })
 
+  // Owners may only read these at organization level, staff only at platform level.
+  const atOrganizationLevel = (url: string) => url.includes('/organizations/acme/control-plane/')
+  const oneOfEach = (url: string) =>
+    jsonResponse({
+      items: [
+        url.includes('organizationmemberships')
+          ? { metadata: { name: 'mbr-1' }, status: { user: { avatarUrl: 'https://cdn/a.png' } } }
+          : { metadata: { name: 'inv-1' }, spec: { email: 'x@y.com' } },
+      ],
+    })
+
+  it('reads members and invitations at organization level', async () => {
+    fetchSpy.mockImplementation((url: string) =>
+      Promise.resolve(
+        atOrganizationLevel(url) ? oneOfEach(url) : new Response('{}', { status: 403 })
+      )
+    )
+
+    expect(await callOrgMembers('acme')).toMatchObject([
+      { name: 'mbr-1', avatarUrl: 'https://cdn/a.png' },
+      { name: 'inv-1' },
+    ])
+    const paths = fetchSpy.mock.calls.map(([url]) => new URL(url as string).pathname)
+    const controlPlane =
+      '/apis/resourcemanager.miloapis.com/v1alpha1/organizations/acme/control-plane'
+    expect(paths).toEqual([
+      `${controlPlane}/apis/resourcemanager.miloapis.com/v1alpha1/namespaces/organization-acme/organizationmemberships`,
+      `${controlPlane}/apis/iam.miloapis.com/v1alpha1/namespaces/organization-acme/userinvitations`,
+    ])
+  })
+
+  it('reads at platform level when the organization refuses the caller', async () => {
+    fetchSpy.mockImplementation((url: string) =>
+      Promise.resolve(
+        atOrganizationLevel(url) ? new Response('{}', { status: 403 }) : oneOfEach(url)
+      )
+    )
+
+    expect(await callOrgMembers('acme')).toMatchObject([{ name: 'mbr-1' }, { name: 'inv-1' }])
+    const paths = fetchSpy.mock.calls.map(([url]) => new URL(url as string).pathname)
+    expect(paths.slice(2)).toEqual([
+      '/apis/resourcemanager.miloapis.com/v1alpha1/namespaces/organization-acme/organizationmemberships',
+      '/apis/iam.miloapis.com/v1alpha1/namespaces/organization-acme/userinvitations',
+    ])
+  })
+
+  it('does not retry at platform level when Milo fails', async () => {
+    fetchSpy.mockImplementation((url: string) =>
+      Promise.resolve(
+        atOrganizationLevel(url) ? new Response('{}', { status: 500 }) : oneOfEach(url)
+      )
+    )
+
+    expect(await callOrgMembers('acme')).toEqual([])
+    expect(fetchSpy).toHaveBeenCalledTimes(2)
+  })
+
   it('returns partial results when one fetch fails', async () => {
     fetchSpy.mockImplementation((url: string) => {
       if (url.includes('organizationmemberships')) {
