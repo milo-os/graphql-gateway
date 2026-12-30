@@ -16,6 +16,7 @@ interface UpstreamUser {
     uid?: string
     resourceVersion?: string
     creationTimestamp?: string
+    deletionTimestamp?: string
     annotations?: Record<string, string>
   }
   spec?: { email?: string; givenName?: string; familyName?: string }
@@ -121,6 +122,7 @@ function mapUser(raw: UpstreamUser) {
     givenName: raw.spec?.givenName ?? null,
     familyName: raw.spec?.familyName ?? null,
     createdAt: raw.metadata?.creationTimestamp ?? null,
+    deletionTimestamp: raw.metadata?.deletionTimestamp ?? null,
     theme: annotations['preferences/theme'] ?? null,
     timezone: annotations['preferences/timezone'] ?? null,
     newsletter: newsletterRaw != null ? newsletterRaw === 'true' : null,

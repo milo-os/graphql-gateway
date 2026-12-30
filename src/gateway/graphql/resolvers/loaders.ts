@@ -33,6 +33,7 @@ export interface UpstreamOrganization {
   metadata?: {
     name?: string
     creationTimestamp?: string
+    deletionTimestamp?: string
     annotations?: Record<string, string>
   }
   spec?: {
@@ -111,6 +112,7 @@ export interface MappedOrganization {
   displayName: string
   type: string
   createdAt: string | null
+  deletionTimestamp: string | null
   state: string | null
   contactInfo: MappedOrgContactInfo | null
   onboardingComplete: boolean
@@ -172,6 +174,7 @@ export function mapOrganization(raw: UpstreamOrganization): MappedOrganization {
     displayName,
     type: raw.spec?.type ?? '',
     createdAt: raw.metadata?.creationTimestamp ?? null,
+    deletionTimestamp: raw.metadata?.deletionTimestamp ?? null,
     state: readyCondition?.status ?? null,
     contactInfo: contact
       ? {
