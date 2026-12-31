@@ -944,6 +944,24 @@ describe('Query.organizations', () => {
     )
   })
 
+  it('says when an organization is being deleted', async () => {
+    fetchSpy.mockResolvedValueOnce(
+      jsonResponse({
+        items: [
+          { metadata: { name: 'going', deletionTimestamp: '2026-08-20T10:00:00Z' } },
+          { metadata: { name: 'staying' } },
+        ],
+      })
+    )
+
+    expect(await callOrganizations({ limit: 10 })).toMatchObject({
+      items: [
+        { name: 'going', deletionTimestamp: '2026-08-20T10:00:00Z' },
+        { name: 'staying', deletionTimestamp: null },
+      ],
+    })
+  })
+
   it('falls back to name when description annotation is absent', async () => {
     fetchSpy.mockResolvedValue(
       jsonResponse({ items: [{ metadata: { name: 'plain' }, spec: { type: 'Personal' } }] })
@@ -2444,6 +2462,26 @@ describe('Query.users', () => {
       ) => Promise<UsersResult>
     )(null, args, context)
 
+  it('says when a user is being deleted', async () => {
+    fetchSpy.mockImplementation((url: string) =>
+      Promise.resolve(
+        jsonResponse({
+          items: String(url).includes('/fraudevaluations')
+            ? []
+            : [
+                { metadata: { name: 'going', deletionTimestamp: '2026-08-20T10:00:00Z' } },
+                { metadata: { name: 'staying' } },
+              ],
+        })
+      )
+    )
+
+    expect((await call({ limit: 50 })).items).toMatchObject([
+      { name: 'going', deletionTimestamp: '2026-08-20T10:00:00Z' },
+      { name: 'staying', deletionTimestamp: null },
+    ])
+  })
+
   it('lists users with the latest fraud score joined, plus platformAccess + continueToken', async () => {
     fetchSpy.mockImplementation((url: string) =>
       Promise.resolve(
@@ -2757,6 +2795,10 @@ describe('status conditions schema', () => {
     expect(schema.getType('Condition')).toBeDefined()
     expect(field('Organization', 'conditions').type.toString()).toBe('[Condition!]!')
     expect(field('Project', 'conditions').type.toString()).toBe('[Condition!]!')
+  })
+
+  it.each(['Organization', 'Project', 'User'])('exposes deletionTimestamp on %s', (typeName) => {
+    expect(field(typeName, 'deletionTimestamp')?.type.toString()).toBe('String')
   })
 
   it('deprecates the derived scalars without removing them', () => {

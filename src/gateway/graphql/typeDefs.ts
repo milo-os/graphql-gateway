@@ -146,6 +146,8 @@ export const additionalTypeDefs = /* GraphQL */ `
     givenName: String
     familyName: String
     createdAt: String
+    "metadata.deletionTimestamp — set while the user is being deleted."
+    deletionTimestamp: String
     "preferences/theme annotation."
     theme: String
     "preferences/timezone annotation."
@@ -223,6 +225,8 @@ export const additionalTypeDefs = /* GraphQL */ `
     "Organization type: Personal or Standard."
     type: String!
     createdAt: String
+    "metadata.deletionTimestamp — set while the organization is being deleted."
+    deletionTimestamp: String
     "Status of the Ready condition."
     state: String @deprecated(reason: "Use conditions")
     "Contact details from spec.contactInfo."
